@@ -1,0 +1,755 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  Activity, CalendarDays, ChevronRight, Clock, Folder, FolderLock, FolderOpen,
+  HeartPulse, KeyRound, LockKeyhole, Pencil, Plus, Search, ShieldAlert,
+  Trash2, UserPlus, Users, Weight, Droplets, Gauge,
+} from "lucide-react";
+import { PageHeader } from "../components/ui/PageHeader";
+import { Card, CardHeader } from "../components/ui/Card";
+import { Badge } from "../components/ui/Badge";
+import { ErrorNote } from "../components/ui/ErrorNote";
+import { Modal } from "../components/ui/Modal";
+import {
+  AccessManagerModal, ConfirmDeleteModal, FolderFormModal, FolderPasswordModal,
+  MeasurementFormModal, BeneficiaryFormModal, UnlockFolderModal,
+} from "../components/beneficiary-records/RecordForms";
+import {
+  addHealthMeasurement, addRecordBeneficiary, closeRecordFolder, createRecordFolder,
+  createRecordMonth, deleteRecordFolder, getRecordAccess, listRecordAccessLogs,
+  listRecordFolders, listHealthMeasurements, listRecordMonths, listRecordBeneficiaries,
+  monthLabel, removeRecordBeneficiary, renameRecordFolder, setRecordFolderPassword,
+  unlockRecordFolder, updateHealthMeasurement, updateRecordBeneficiary,
+} from "../data/beneficiaryRecords";
+import type {
+  RecordAccess, RecordAccessLog, RecordFolder, HealthMeasurement, RecordMonth,
+  Beneficiary,
+} from "../types";
+import { formatDateTime } from "../utils/format";
+import { cn } from "../utils/cn";
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+const inputCls =
+  "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100";
+
+function initials(name: string): string {
+  return name.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
+}
+
+function messageOf(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (message.includes("FOLDER_LOCKED")) return "This folder is locked. Unlock it before continuing.";
+  if (message.includes("FOLDER_NOT_EMPTY")) return "Remove the folder's beneficiaries before deleting it. Their health history is preserved.";
+  if (message.includes("PASSWORD_MANAGEMENT_FORBIDDEN")) return "Only an administrator can manage folder passwords.";
+  if (message.includes("MEASUREMENT_OUTSIDE_MONTH")) return "The measurement date must fall inside this folder's month.";
+  if (message.includes("FORBIDDEN")) return "Your account does not have permission for this action.";
+  if (message.includes("FOLDER_NAME_EXISTS")) return "A folder with that name already exists in this month.";
+  if (message.includes("BENEFICIARY_NUMBER_EXISTS")) return "That beneficiary registration number is already in use.";
+  return message;
+}
+
+function unlockMessage(result: { error?: string; retryAfterSeconds?: number; remainingAttempts?: number }): string {
+  if (result.error === "RATE_LIMITED") {
+    const seconds = result.retryAfterSeconds ?? 900;
+    return `Too many incorrect attempts. Try again in ${Math.ceil(seconds / 60)} minute(s).`;
+  }
+  if (result.error === "INCORRECT_PASSWORD") {
+    return `Incorrect password.${result.remainingAttempts ? ` ${result.remainingAttempts} attempt(s) remaining.` : ""}`;
+  }
+  if (result.error === "PASSWORD_REQUIRED") return "Enter the folder password.";
+  return "Could not unlock this folder.";
+}
+
+function LoadingState({ label = "Loading…" }: { label?: string }) {
+  return (
+    <div className="flex min-h-48 items-center justify-center rounded-2xl border border-slate-200 bg-white">
+      <p className="text-sm text-slate-500">{label}</p>
+    </div>
+  );
+}
+
+function EmptyState({ icon: Icon, title, description }: { icon: typeof Folder; title: string; description: string }) {
+  return (
+    <div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/60 p-6 text-center">
+      <Icon className="mb-3 h-8 w-8 text-slate-300" />
+      <p className="text-sm font-semibold text-slate-700">{title}</p>
+      <p className="mt-1 max-w-sm text-xs text-slate-500">{description}</p>
+    </div>
+  );
+}
+
+function VitalCard({ label, value, unit, icon: Icon }: { label: string; value: string; unit: string; icon: typeof Activity }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-3">
+      <div className="flex items-center gap-2 text-xs text-slate-500">
+        <Icon className="h-3.5 w-3.5 text-brand-600" /> {label}
+      </div>
+      <p className="mt-1 text-lg font-bold text-slate-900">{value}<span className="ml-1 text-xs font-medium text-slate-400">{unit}</span></p>
+    </div>
+  );
+}
+
+export default function BeneficiaryRecords() {
+  const currentYear = new Date().getFullYear();
+  const [access, setAccess] = useState<RecordAccess | null>(null);
+  const [months, setMonths] = useState<RecordMonth[]>([]);
+  const [year, setYear] = useState(currentYear);
+  const [selectedMonth, setSelectedMonth] = useState<RecordMonth | null>(null);
+  const [folders, setFolders] = useState<RecordFolder[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState<RecordFolder | null>(null);
+  const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
+  const [selectedBeneficiary, setSelectedBeneficiary] = useState<Beneficiary | null>(null);
+  const [measurements, setMeasurements] = useState<HealthMeasurement[]>([]);
+  const [query, setQuery] = useState("");
+  const [booting, setBooting] = useState(true);
+  const [stageLoading, setStageLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const [monthOpen, setMonthOpen] = useState(false);
+  const [monthDraft, setMonthDraft] = useState(1);
+  const [folderFormOpen, setFolderFormOpen] = useState(false);
+  const [editingFolder, setEditingFolder] = useState<RecordFolder | null>(null);
+  const [passwordFolder, setPasswordFolder] = useState<RecordFolder | null>(null);
+  const [unlockFolder, setUnlockFolder] = useState<RecordFolder | null>(null);
+  const [deleteFolder, setDeleteFolder] = useState<RecordFolder | null>(null);
+  const [beneficiaryFormOpen, setBeneficiaryFormOpen] = useState(false);
+  const [editingBeneficiary, setEditingBeneficiary] = useState<Beneficiary | null>(null);
+  const [deleteBeneficiary, setDeleteBeneficiary] = useState<Beneficiary | null>(null);
+  const [measurementFormOpen, setMeasurementFormOpen] = useState(false);
+  const [editingMeasurement, setEditingMeasurement] = useState<HealthMeasurement | null>(null);
+  const [accessOpen, setAccessOpen] = useState(false);
+  const [logsOpen, setLogsOpen] = useState(false);
+  const [logs, setLogs] = useState<RecordAccessLog[]>([]);
+
+  const years = useMemo(
+    () => Array.from(new Set([currentYear - 1, currentYear, currentYear + 1, ...months.map((month) => month.year)])).sort((a, b) => b - a),
+    [currentYear, months],
+  );
+
+  const refreshMonths = async () => {
+    const rows = await listRecordMonths();
+    setMonths(rows);
+    setSelectedMonth((current) => current ? rows.find((month) => month.id === current.id) ?? current : current);
+    return rows;
+  };
+
+  const refreshFolders = async (monthId: string) => {
+    const rows = await listRecordFolders(monthId);
+    setFolders(rows);
+    setSelectedFolder((current) => current ? rows.find((folder) => folder.id === current.id) ?? current : current);
+    return rows;
+  };
+
+  const refreshBeneficiaries = async (folderId: string) => {
+    const rows = await listRecordBeneficiaries(folderId);
+    setBeneficiaries(rows);
+    setSelectedBeneficiary((current) => current ? rows.find((beneficiary) => beneficiary.membershipId === current.membershipId) ?? current : current);
+    return rows;
+  };
+
+  const refreshMeasurements = async (folderId: string, membershipId: string) => {
+    const rows = await listHealthMeasurements(folderId, membershipId);
+    setMeasurements(rows);
+    return rows;
+  };
+
+  useEffect(() => {
+    let active = true;
+    setBooting(true);
+    setError("");
+    getRecordAccess()
+      .then(async (nextAccess) => {
+        if (!active) return;
+        setAccess(nextAccess);
+        if (nextAccess.canView) {
+          const rows = await listRecordMonths();
+          if (active) setMonths(rows);
+        }
+      })
+      .catch((err) => active && setError(messageOf(err)))
+      .finally(() => active && setBooting(false));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const openMonth = async (month: RecordMonth) => {
+    setError("");
+    setNotice("");
+    setSelectedMonth(month);
+    setSelectedFolder(null);
+    setSelectedBeneficiary(null);
+    setBeneficiaries([]);
+    setMeasurements([]);
+    setStageLoading(true);
+    try {
+      await refreshFolders(month.id);
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setStageLoading(false);
+    }
+  };
+
+  const backToMonths = () => {
+    setSelectedMonth(null);
+    setSelectedFolder(null);
+    setSelectedBeneficiary(null);
+    setFolders([]);
+    setBeneficiaries([]);
+    setMeasurements([]);
+    setError("");
+    setNotice("");
+  };
+
+  const backToFolders = () => {
+    setSelectedFolder(null);
+    setSelectedBeneficiary(null);
+    setBeneficiaries([]);
+    setMeasurements([]);
+    setError("");
+    setNotice("");
+  };
+
+  const backToBeneficiaries = () => {
+    setSelectedBeneficiary(null);
+    setMeasurements([]);
+    setError("");
+    setNotice("");
+  };
+
+  const openFolder = async (folder: RecordFolder) => {
+    setError("");
+    setNotice("");
+    if (folder.passwordProtected && !folder.unlocked) {
+      setUnlockFolder(folder);
+      return;
+    }
+    setSelectedFolder(folder);
+    setSelectedBeneficiary(null);
+    setMeasurements([]);
+    setQuery("");
+    setStageLoading(true);
+    try {
+      await refreshBeneficiaries(folder.id);
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setStageLoading(false);
+    }
+  };
+
+  const submitUnlock = async (password: string) => {
+    if (!unlockFolder || !selectedMonth) return;
+    const result = await unlockRecordFolder(unlockFolder.id, password);
+    if (!result.ok) throw new Error(unlockMessage(result));
+    const rows = await refreshFolders(selectedMonth.id);
+    const updated = rows.find((folder) => folder.id === unlockFolder.id);
+    if (updated) await openFolder(updated);
+    setNotice(`Folder unlocked until ${result.expiresAt ? formatDateTime(result.expiresAt) : "the session expires"}.`);
+  };
+
+  const closeFolder = async () => {
+    if (!selectedFolder || !selectedMonth) return;
+    setError("");
+    try {
+      await closeRecordFolder(selectedFolder.id);
+      await refreshFolders(selectedMonth.id);
+      setSelectedFolder(null);
+      setSelectedBeneficiary(null);
+      setBeneficiaries([]);
+      setMeasurements([]);
+      setNotice("Folder closed. It will require the password again.");
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  };
+
+  const submitFolder = async (input: { name: string; password?: string; sessionTimeoutMinutes?: number }) => {
+    if (!selectedMonth) return;
+    setError("");
+    if (editingFolder) {
+      await renameRecordFolder(editingFolder.id, input.name);
+    } else {
+      await createRecordFolder({
+        monthId: selectedMonth.id,
+        name: input.name,
+        password: input.password,
+        sessionTimeoutMinutes: input.sessionTimeoutMinutes,
+      });
+    }
+    await refreshFolders(selectedMonth.id);
+    setNotice(editingFolder ? "Folder renamed." : "Folder created.");
+  };
+
+  const submitFolderPassword = async (input: { password?: string; remove?: boolean; sessionTimeoutMinutes: number }) => {
+    if (!passwordFolder || !selectedMonth) return;
+    setError("");
+    await setRecordFolderPassword({ folderId: passwordFolder.id, ...input });
+    await refreshFolders(selectedMonth.id);
+    setNotice(input.remove ? "Folder password removed." : "Folder password updated. Previous unlock sessions were closed.");
+  };
+
+  const confirmDeleteFolder = async () => {
+    if (!deleteFolder || !selectedMonth) return;
+    setError("");
+    await deleteRecordFolder(deleteFolder.id, deleteFolder.name);
+    await refreshFolders(selectedMonth.id);
+    setNotice("Folder deleted.");
+  };
+
+  const openBeneficiary = async (beneficiary: Beneficiary) => {
+    if (!selectedFolder) return;
+    setError("");
+    setSelectedBeneficiary(beneficiary);
+    setStageLoading(true);
+    try {
+      await refreshMeasurements(selectedFolder.id, beneficiary.membershipId);
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setStageLoading(false);
+    }
+  };
+
+  const submitBeneficiary = async (input: { fullName: string; registrationNumber: string }) => {
+    if (!selectedFolder) return;
+    setError("");
+    if (editingBeneficiary) {
+      await updateRecordBeneficiary({
+        folderId: selectedFolder.id,
+        membershipId: editingBeneficiary.membershipId,
+        ...input,
+      });
+    } else {
+      await addRecordBeneficiary({ folderId: selectedFolder.id, ...input });
+    }
+    await refreshBeneficiaries(selectedFolder.id);
+    if (selectedMonth) await refreshFolders(selectedMonth.id);
+    setNotice(editingBeneficiary ? "Beneficiary updated." : "Beneficiary added.");
+  };
+
+  const confirmDeleteBeneficiary = async () => {
+    if (!deleteBeneficiary || !selectedFolder) return;
+    setError("");
+    await removeRecordBeneficiary(selectedFolder.id, deleteBeneficiary.membershipId);
+    await refreshBeneficiaries(selectedFolder.id);
+    if (selectedMonth) await refreshFolders(selectedMonth.id);
+    if (selectedBeneficiary?.membershipId === deleteBeneficiary.membershipId) {
+      setSelectedBeneficiary(null);
+      setMeasurements([]);
+    }
+    setNotice("Beneficiary removed from this month.");
+  };
+
+  const submitMeasurement = async (input: {
+    measuredAt: string;
+    temperatureC: number | null;
+    weightKg: number | null;
+    bpSystolic: number | null;
+    bpDiastolic: number | null;
+    spo2: number | null;
+    heartRate: number | null;
+  }) => {
+    if (!selectedFolder || !selectedBeneficiary) return;
+    setError("");
+    if (editingMeasurement) {
+      await updateHealthMeasurement({
+        folderId: selectedFolder.id,
+        measurementId: editingMeasurement.id,
+        measurement: input,
+      });
+    } else {
+      await addHealthMeasurement({
+        folderId: selectedFolder.id,
+        membershipId: selectedBeneficiary.membershipId,
+        measurement: input,
+      });
+    }
+    await refreshMeasurements(selectedFolder.id, selectedBeneficiary.membershipId);
+    await refreshBeneficiaries(selectedFolder.id);
+    setNotice(editingMeasurement ? "Measurement updated." : "Measurement added. Previous readings were preserved.");
+  };
+
+  const submitMonth = async () => {
+    setError("");
+    try {
+      const month = await createRecordMonth(year, monthDraft);
+      const rows = await refreshMonths();
+      const saved = rows.find((row) => row.id === month.id) ?? { ...month, folderCount: 0 };
+      setMonthOpen(false);
+      await openMonth(saved);
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  };
+
+  const openLogs = async () => {
+    setError("");
+    setLogsOpen(true);
+    try {
+      setLogs(await listRecordAccessLogs());
+    } catch (err) {
+      setError(messageOf(err));
+    }
+  };
+
+  if (booting) return <LoadingState label="Loading beneficiary record access…" />;
+
+  if (!access?.canView) {
+    return (
+      <div data-testid="beneficiary-records-page">
+        <PageHeader title="Beneficiary Records" subtitle="Monthly group folders and individual health measurements." />
+        {error && <ErrorNote message={error} testId="beneficiary-records-error" />}
+        <EmptyState
+          icon={ShieldAlert}
+          title="Access has not been granted"
+          description="An administrator must grant you viewer or record-staff access to beneficiary records."
+        />
+      </div>
+    );
+  }
+
+  const filteredBeneficiaries = beneficiaries.filter((beneficiary) => {
+    const value = query.trim().toLowerCase();
+    return !value || beneficiary.fullName.toLowerCase().includes(value) || (beneficiary.registrationNumber ?? "").toLowerCase().includes(value);
+  });
+
+  const breadcrumbs = [
+    { label: "Beneficiary Records" },
+    ...(selectedMonth ? [{ label: monthLabel(selectedMonth.year, selectedMonth.month) }] : []),
+    ...(selectedFolder ? [{ label: selectedFolder.name }] : []),
+    ...(selectedBeneficiary ? [{ label: selectedBeneficiary.fullName }] : []),
+  ];
+
+  const title = selectedBeneficiary?.fullName ?? selectedFolder?.name ?? (selectedMonth ? monthLabel(selectedMonth.year, selectedMonth.month) : "Beneficiary Records");
+  const subtitle = selectedBeneficiary
+    ? `${selectedBeneficiary.registrationNumber || "No registration number"} · ${selectedBeneficiary.folderName}`
+    : selectedFolder
+      ? `${selectedFolder.beneficiaryCount} beneficiary${selectedFolder.beneficiaryCount === 1 ? "" : "s"} · ${selectedMonth ? monthLabel(selectedMonth.year, selectedMonth.month) : ""}`
+      : selectedMonth
+        ? "Group folders for this month"
+        : "Choose a year and month to open group folders.";
+
+  return (
+    <div data-testid="beneficiary-records-page">
+      <PageHeader
+        title={title}
+        subtitle={subtitle}
+        breadcrumbs={breadcrumbs}
+        actions={
+          <>
+            {selectedMonth && !selectedFolder && (
+              <button onClick={backToMonths} data-testid="record-back-months" className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">All months</button>
+            )}
+            {selectedFolder && !selectedBeneficiary && (
+              <button onClick={backToFolders} data-testid="record-back-folders" className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Folders</button>
+            )}
+            {selectedBeneficiary && (
+              <button onClick={backToBeneficiaries} data-testid="record-back-beneficiaries" className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Beneficiaries</button>
+            )}
+            {access.canManagePassword && !selectedMonth && (
+              <button onClick={() => setAccessOpen(true)} data-testid="record-manage-access" className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                <Users className="mr-2 inline h-4 w-4" /> Manage access
+              </button>
+            )}
+            {access.canManagePassword && !selectedMonth && (
+              <button onClick={openLogs} data-testid="record-access-log" className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                <Clock className="mr-2 inline h-4 w-4" /> Access log
+              </button>
+            )}
+            {!selectedMonth && access.canManage && (
+              <button onClick={() => { setMonthDraft(new Date().getMonth() + 1); setMonthOpen(true); }} data-testid="record-add-month" className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
+                <Plus className="mr-2 inline h-4 w-4" /> Add month
+              </button>
+            )}
+            {selectedMonth && !selectedFolder && access.canManage && (
+              <button onClick={() => { setEditingFolder(null); setFolderFormOpen(true); }} data-testid="record-add-folder" className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
+                <Plus className="mr-2 inline h-4 w-4" /> New folder
+              </button>
+            )}
+            {selectedFolder && !selectedBeneficiary && access.canManage && (
+              <button onClick={() => { setEditingBeneficiary(null); setBeneficiaryFormOpen(true); }} data-testid="record-add-beneficiary" className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
+                <UserPlus className="mr-2 inline h-4 w-4" /> Add beneficiary
+              </button>
+            )}
+            {selectedFolder?.passwordProtected && selectedFolder.unlocked && !selectedBeneficiary && (
+              <button onClick={closeFolder} data-testid="record-close-folder" className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                <LockKeyhole className="mr-2 inline h-4 w-4" /> Close folder
+              </button>
+            )}
+            {selectedBeneficiary && access.canManage && (
+              <button onClick={() => { setEditingMeasurement(null); setMeasurementFormOpen(true); }} data-testid="record-add-measurement" className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
+                <Plus className="mr-2 inline h-4 w-4" /> Add measurement
+              </button>
+            )}
+          </>
+        }
+      />
+
+      {error && <ErrorNote message={error} testId="beneficiary-records-error" />}
+      {notice && (
+        <p role="status" data-testid="beneficiary-records-notice" className="mb-4 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200">
+          {notice}
+        </p>
+      )}
+
+      {!selectedMonth && (
+        <>
+          <Card className="mb-5 p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-slate-800">Record year</p>
+                <p className="text-xs text-slate-500">Previous months remain available.</p>
+              </div>
+              <select value={year} onChange={(event) => setYear(Number(event.target.value))} data-testid="record-year" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold sm:w-48">
+                {years.map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </div>
+          </Card>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+            {MONTHS.map((name, index) => {
+              const month = months.find((row) => row.year === year && row.month === index + 1);
+              return (
+                <button
+                  key={name}
+                  onClick={() => month ? openMonth(month) : access.canManage && (setMonthDraft(index + 1), setMonthOpen(true))}
+                  disabled={!month && !access.canManage}
+                  data-testid={`record-month-${year}-${index + 1}`}
+                  className={cn(
+                    "min-h-32 rounded-2xl border p-4 text-left transition-colors",
+                    month ? "border-brand-200 bg-white hover:border-brand-400 hover:bg-brand-50/40" : "border-dashed border-slate-300 bg-white/50 hover:bg-white",
+                    !month && !access.canManage && "cursor-not-allowed opacity-50",
+                  )}
+                >
+                  <CalendarDays className={cn("mb-3 h-6 w-6", month ? "text-brand-600" : "text-slate-300")} />
+                  <p className="text-sm font-bold text-slate-800">{name}</p>
+                  <p className="mt-1 text-xs text-slate-500">{month ? `${month.folderCount} folder${month.folderCount === 1 ? "" : "s"}` : access.canManage ? "Create month" : "No records"}</p>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {selectedMonth && !selectedFolder && (
+        stageLoading ? <LoadingState label="Loading folders…" /> : folders.length === 0 ? (
+          <EmptyState icon={Folder} title="No folders yet" description={access.canManage ? "Create a group folder for this month." : "This month does not have any folders yet."} />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {folders.map((folder) => {
+              const LockedIcon = folder.passwordProtected && !folder.unlocked ? FolderLock : FolderOpen;
+              return (
+                <Card key={folder.id} className="p-5" testId={`record-folder-${folder.id}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className={cn("flex h-11 w-11 items-center justify-center rounded-xl", folder.passwordProtected && !folder.unlocked ? "bg-amber-50 text-amber-700" : "bg-brand-50 text-brand-700")}>
+                        <LockedIcon className="h-6 w-6" />
+                      </span>
+                      <div>
+                        <p className="font-semibold text-slate-900">{folder.name}</p>
+                        <p className="text-xs text-slate-500">{folder.beneficiaryCount} beneficiary{folder.beneficiaryCount === 1 ? "" : "s"}</p>
+                      </div>
+                    </div>
+                    {folder.passwordProtected && <Badge tone={folder.unlocked ? "green" : "amber"}>{folder.unlocked ? "Unlocked" : "Locked"}</Badge>}
+                  </div>
+                  <div className="mt-5 flex flex-wrap items-center gap-2">
+                    <button onClick={() => openFolder(folder)} data-testid={`record-open-folder-${folder.id}`} className="min-h-11 flex-1 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
+                      {folder.passwordProtected && !folder.unlocked ? <LockKeyhole className="mr-2 inline h-4 w-4" /> : <FolderOpen className="mr-2 inline h-4 w-4" />}
+                      {folder.passwordProtected && !folder.unlocked ? "Unlock" : "Open"}
+                    </button>
+                    {folder.canManage && (
+                      <>
+                        <button onClick={() => { setEditingFolder(folder); setFolderFormOpen(true); }} aria-label={`Rename ${folder.name}`} data-testid={`record-rename-folder-${folder.id}`} className="tappable rounded-xl border border-slate-200 p-3 text-slate-500 hover:bg-slate-50">
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button onClick={() => { setDeleteFolder(folder); }} aria-label={`Delete ${folder.name}`} data-testid={`record-delete-folder-${folder.id}`} className="tappable rounded-xl border border-rose-200 p-3 text-rose-600 hover:bg-rose-50">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </>
+                    )}
+                    {folder.canManagePassword && (
+                      <button onClick={() => setPasswordFolder(folder)} aria-label={`Set password for ${folder.name}`} data-testid={`record-password-folder-${folder.id}`} className="tappable rounded-xl border border-slate-200 p-3 text-slate-500 hover:bg-slate-50">
+                        <KeyRound className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        )
+      )}
+
+      {selectedFolder && !selectedBeneficiary && (
+        <>
+          <Card className="mb-4 p-4">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search beneficiaries by name or registration number…" data-testid="record-beneficiary-search" className={cn(inputCls, "pl-10")} />
+            </div>
+          </Card>
+          {stageLoading ? <LoadingState label="Loading beneficiaries…" /> : filteredBeneficiaries.length === 0 ? (
+            <EmptyState icon={Users} title={beneficiaries.length ? "No beneficiaries match your search" : "No beneficiaries yet"} description={beneficiaries.length ? "Try a different name or registration number." : access.canManage ? "Add the first beneficiary to this folder." : "Beneficiaries will appear here when health staff add them."} />
+          ) : (
+            <div className="grid gap-3 lg:grid-cols-2">
+              {filteredBeneficiaries.map((beneficiary) => (
+                <Card key={beneficiary.membershipId} className="flex items-center gap-3 p-4">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-700">{initials(beneficiary.fullName)}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-slate-900">{beneficiary.fullName}</p>
+                    <p className="truncate text-xs text-slate-500">{beneficiary.registrationNumber || "No registration number"} · {beneficiary.folderName}</p>
+                    <p className="mt-1 text-[11px] text-slate-400">{beneficiary.measurementCount} reading{beneficiary.measurementCount === 1 ? "" : "s"}{beneficiary.lastMeasurementAt ? ` · last ${formatDateTime(beneficiary.lastMeasurementAt)}` : ""}</p>
+                  </div>
+                  <button onClick={() => openBeneficiary(beneficiary)} data-testid={`record-view-beneficiary-${beneficiary.membershipId}`} className="min-h-11 rounded-xl bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100">
+                    View record <ChevronRight className="ml-1 inline h-3.5 w-3.5" />
+                  </button>
+                  {access.canManage && (
+                    <div className="flex gap-1">
+                      <button onClick={() => { setEditingBeneficiary(beneficiary); setBeneficiaryFormOpen(true); }} aria-label={`Edit ${beneficiary.fullName}`} className="tappable rounded-lg p-2 text-slate-400 hover:bg-slate-100"><Pencil className="h-4 w-4" /></button>
+                      <button onClick={() => setDeleteBeneficiary(beneficiary)} aria-label={`Remove ${beneficiary.fullName}`} className="tappable rounded-lg p-2 text-rose-500 hover:bg-rose-50"><Trash2 className="h-4 w-4" /></button>
+                    </div>
+                  )}
+                </Card>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {selectedBeneficiary && selectedFolder && (
+        <>
+          {measurements[0] && (
+            <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <VitalCard label="Temperature" value={measurements[0].temperatureC?.toString() ?? "—"} unit="°C" icon={Activity} />
+              <VitalCard label="Weight" value={measurements[0].weightKg?.toString() ?? "—"} unit="kg" icon={Weight} />
+              <VitalCard label="Blood pressure" value={measurements[0].bpSystolic != null && measurements[0].bpDiastolic != null ? `${measurements[0].bpSystolic}/${measurements[0].bpDiastolic}` : "—"} unit="mmHg" icon={HeartPulse} />
+              <VitalCard label="SpO₂" value={measurements[0].spo2?.toString() ?? "—"} unit="%" icon={Droplets} />
+              <VitalCard label="Heart rate" value={measurements[0].heartRate?.toString() ?? "—"} unit="bpm" icon={Gauge} />
+              <VitalCard label="Last reading" value={formatDateTime(measurements[0].measuredAt).split(",")[0]} unit="" icon={Clock} />
+            </div>
+          )}
+          <Card>
+            <CardHeader title="Measurement history" subtitle="Newest first. Adding a reading never replaces an earlier one." icon={<Activity className="h-[18px] w-[18px]" />} action={<Badge tone="brand">{measurements.length} readings</Badge>} />
+            <div className="p-5">
+              {stageLoading ? <LoadingState label="Loading measurements…" /> : measurements.length === 0 ? (
+                <EmptyState icon={Activity} title="No measurements yet" description={access.canManage ? "Add the first health reading for this beneficiary." : "Health staff have not recorded any measurements yet."} />
+              ) : (
+                <div className="space-y-3">
+                  {measurements.map((measurement) => (
+                    <div key={measurement.id} className="rounded-xl border border-slate-200 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-semibold text-slate-800">{formatDateTime(measurement.measuredAt)}</p>
+                          <p className="text-xs text-slate-500">Recorded by {measurement.recordedByName || "staff"}</p>
+                        </div>
+                        {access.canManage && (
+                          <button onClick={() => { setEditingMeasurement(measurement); setMeasurementFormOpen(true); }} data-testid={`record-edit-measurement-${measurement.id}`} className="tappable rounded-lg p-2 text-slate-400 hover:bg-slate-100" aria-label="Edit measurement">
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                        <VitalCard label="Temp" value={measurement.temperatureC?.toString() ?? "—"} unit="°C" icon={Activity} />
+                        <VitalCard label="Weight" value={measurement.weightKg?.toString() ?? "—"} unit="kg" icon={Weight} />
+                        <VitalCard label="BP" value={measurement.bpSystolic != null && measurement.bpDiastolic != null ? `${measurement.bpSystolic}/${measurement.bpDiastolic}` : "—"} unit="mmHg" icon={HeartPulse} />
+                        <VitalCard label="SpO₂" value={measurement.spo2?.toString() ?? "—"} unit="%" icon={Droplets} />
+                        <VitalCard label="Pulse" value={measurement.heartRate?.toString() ?? "—"} unit="bpm" icon={Gauge} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </Card>
+        </>
+      )}
+
+      <Modal open={monthOpen} onClose={() => setMonthOpen(false)} title="Create monthly record">
+        <div className="space-y-4 p-5">
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-slate-700">Year</span>
+            <input type="number" value={year} onChange={(event) => setYear(Number(event.target.value))} min={2000} max={2100} className={inputCls} />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-slate-700">Month</span>
+            <select value={monthDraft} onChange={(event) => setMonthDraft(Number(event.target.value))} className={inputCls}>
+              {MONTHS.map((name, index) => <option key={name} value={index + 1}>{name}</option>)}
+            </select>
+          </label>
+          <button onClick={submitMonth} data-testid="record-month-save" className="min-h-11 w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">Create month</button>
+        </div>
+      </Modal>
+
+      <FolderFormModal
+        open={folderFormOpen}
+        onClose={() => setFolderFormOpen(false)}
+        initialName={editingFolder?.name ?? ""}
+        canSetPassword={access.canManagePassword && !editingFolder}
+        onSubmit={submitFolder}
+      />
+      <FolderPasswordModal
+        open={passwordFolder !== null}
+        onClose={() => setPasswordFolder(null)}
+        folderName={passwordFolder?.name ?? ""}
+        passwordProtected={passwordFolder?.passwordProtected ?? false}
+        sessionTimeoutMinutes={passwordFolder?.sessionTimeoutMinutes ?? 15}
+        onSubmit={submitFolderPassword}
+      />
+      <UnlockFolderModal
+        open={unlockFolder !== null}
+        onClose={() => setUnlockFolder(null)}
+        folderName={unlockFolder?.name ?? ""}
+        onSubmit={submitUnlock}
+      />
+      <BeneficiaryFormModal
+        open={beneficiaryFormOpen}
+        onClose={() => setBeneficiaryFormOpen(false)}
+        beneficiary={editingBeneficiary ?? undefined}
+        onSubmit={submitBeneficiary}
+      />
+      <MeasurementFormModal
+        open={measurementFormOpen}
+        onClose={() => setMeasurementFormOpen(false)}
+        measurement={editingMeasurement ?? undefined}
+        onSubmit={submitMeasurement}
+      />
+      <ConfirmDeleteModal
+        open={deleteFolder !== null}
+        onClose={() => setDeleteFolder(null)}
+        title="Delete folder"
+        description="Only empty folders can be deleted. Remove beneficiaries first to preserve their health history."
+        confirmText={deleteFolder?.name ?? ""}
+        onConfirm={confirmDeleteFolder}
+      />
+      <ConfirmDeleteModal
+        open={deleteBeneficiary !== null}
+        onClose={() => setDeleteBeneficiary(null)}
+        title="Remove beneficiary"
+        description="This removes the beneficiary and their measurements from this month. Beneficiaries in other months are not affected."
+        confirmText={deleteBeneficiary?.fullName ?? ""}
+        onConfirm={confirmDeleteBeneficiary}
+      />
+      <AccessManagerModal open={accessOpen} onClose={() => setAccessOpen(false)} />
+      <Modal open={logsOpen} onClose={() => setLogsOpen(false)} title="Beneficiary health access log" description="Password, access, folder and record events for this organisation." size="xl">
+        <div className="space-y-2 p-5">
+          {logs.length === 0 ? (
+            <p className="py-8 text-center text-sm text-slate-500">No access events recorded.</p>
+          ) : logs.map((log) => (
+            <div key={log.id} className="rounded-xl border border-slate-200 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-slate-800">{log.action.replace(/_/g, " ")}</p>
+                <span className="text-xs text-slate-400">{formatDateTime(log.createdAt)}</span>
+              </div>
+              <p className="mt-1 text-xs text-slate-500">{log.userName || "System"}{log.folderName ? ` · ${log.folderName}` : ""}</p>
+            </div>
+          ))}
+        </div>
+      </Modal>
+    </div>
+  );
+}

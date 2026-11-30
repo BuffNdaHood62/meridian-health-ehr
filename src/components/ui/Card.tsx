@@ -3,12 +3,15 @@ import { cn } from "../../utils/cn";
 export function Card({
   children,
   className,
+  testId,
 }: {
   children: React.ReactNode;
   className?: string;
+  testId?: string;
 }) {
   return (
     <div
+      data-testid={testId}
       className={cn(
         "rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/40",
         className

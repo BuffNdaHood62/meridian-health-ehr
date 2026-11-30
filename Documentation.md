@@ -4,6 +4,123 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-11-30 — Generalize monthly records around beneficiaries
+
+Renamed the records route to `/beneficiary-records`, its page/data/form modules,
+navigation, domain types, RPC wrappers and user-facing copy. Class/student wording
+is removed from active screens; the same year → month → group folder → beneficiary
+→ measurement workflow and explicit entitlement/folder-password controls remain.
+
+Added forward migration `20261130081832_generalize_beneficiary_records.sql`. It
+renames the applied tables, columns, constraints, indexes, triggers and RPCs to
+`record_*`/`beneficiaries`, recreates every affected function body, and retains
+existing UUIDs, rows, bcrypt hashes, password versions and unlock sessions. Legacy
+`student_*` access-log actions stay valid as historical audit values; new writes
+use `beneficiary_*`. Already-applied migrations are unchanged.
+
+Local verification: 85 unit tests, typecheck, lint (0 errors, 7 existing Fast
+Refresh warnings) and both builds passed. The forward migration and SQL harness
+parse locally, including all function bodies (the offline rowtype declaration in
+`unlock_record_folder` was substituted with `record` only in memory for that
+syntax check). The production artifact correctly refused to boot without backend
+environment variables. In the built demo artifact, sign-in, the dashboard, the
+`Beneficiary Records` sidebar/mobile links and the records page all rendered; the
+page correctly reported that demo mode has no Supabase backend rather than serving
+mock records.
+
+After user confirmation, migration `20261130081832` was applied to
+`zdtaludwhxnjutosrnvi` on 2026-11-30. Two earlier attempts rolled back cleanly and
+led to fixes for the constraint catalog lookup and PostgreSQL identifier format;
+the applied migration is the corrected file. Pre/post row counts and identity
+checksums matched for all nine tables, including all 13 access-log rows and the
+folder password-hash/version checksum. The rolled-back SQL harness passed locked
+reads, rate limiting, correct unlock, viewer/outsider denial, password management,
+month-isolated measurement history, empty-folder deletion and session expiry.
+Legacy tables/functions/columns are gone, RLS remains enabled, direct browser table
+grants remain revoked, and public RPCs remain authenticated-only. A PostgREST probe
+found `list_record_months` and rejected anonymous execution with `42501`; the removed
+`list_health_months` returned `PGRST202`. Security advisors show no new error; the
+existing `role_permissions` RLS error is unrelated.
+
+The database now requires the new RPC names. The refactored frontend must be
+committed/deployed before production traffic uses Beneficiary Records; an older
+deployed bundle cannot call the removed RPCs.
+
+## 2026-11-29 — Monthly Student Health Records with protected class folders
+
+Added `/health-records`: year → month → class/group folder → optional unlock →
+students → measurement history. The page reuses the existing design components,
+has no mock fallback, and includes search, loading/empty/error states, responsive
+cards, folder management, student management and measurement add/edit.
+
+Access is explicit per user through `health_record_entitlements`; existing clinic
+roles do not automatically grant access because public signup can self-select a
+clinical role. Admins have implicit full access and grant viewer/health_staff access.
+Protected folders use server-verified bcrypt passwords, five failed attempts per
+user/folder before a 15-minute lockout, configurable 5–120 minute sessions bound to
+the GoTrue session and folder password version, and session revocation on password
+changes. All tables are private and RPC-only; reads and writes check organisation,
+entitlement, folder access and role on the server.
+
+Students are shared across months through folder memberships. Measurements belong
+to a membership, so the same student can have independent January and February
+history without duplicate student rows. New readings append; edits are audited.
+Folders can be renamed or deleted only when empty, preserving health history.
+Access logs are append-only and now retain a folder-name snapshot so folder deletion
+does not require mutating audit rows.
+
+Migrations `20261129205352`, `20261129212646` and `20261129214940` were applied and
+recorded on `zdtaludwhxnjutosrnvi`. The synthetic SQL harness passed locked reads,
+rate limiting, correct unlock, viewer/outsider denial, password set/change/remove,
+two preserved January readings, separate February history, empty-folder deletion,
+non-empty deletion refusal and session expiry. Built production UI testing created
+a month, folder, student and measurement, rejected a wrong folder password, unlocked
+with the correct password, displayed the reading and re-locked on close. Test records
+were removed; the synthetic account was disabled and its password randomized.
+
+Verification: 83 unit tests passed, typecheck passed, lint had 0 errors (the same 7
+Fast Refresh warnings), and production/demo builds passed. Security advisors show
+only expected private-table RLS info and intentional authenticated SECURITY DEFINER
+RPC warnings; no new error-level finding.
+
+## 2026-11-29 — Clinical consent added to Medical Review intake
+
+Used the Bright Futures Intake artifact as the content guide: a read-aloud explanation,
+required care/data/electronic-record/assent permissions, optional follow-up/media/update
+permissions, and a record of how consent was given and who took it.
+
+The section lives in Dashboard Medical Review because that is the clinical assessment
+workflow. `ClinicalConsent` is stored with the review, carried into the immutable WWW
+visit, shown in Medical History and Clients, and included in print/email exports.
+Required permissions and consent metadata block Save until complete; optional permissions
+never block care.
+
+Copy was adapted to this product's reality: demo/testing records stay in the browser and
+configured access follows workspace roles. It does not repeat the artifact's "securely
+online / only our team" claims. This is still a localStorage implementation; server-side
+consent persistence and legal/policy review remain future work.
+
+Verification: 79 tests passed, typecheck passed, lint had 0 errors (the same 7
+Fast Refresh warnings), and both production/demo builds passed. In the built demo,
+Save Review stayed disabled until required consent was complete, then saved the
+review and matching WWW visit with consent; the Clients record displayed the
+recorded caregiver, method, staff member and optional follow-up permission. The
+synthetic probe records were removed afterward.
+
+## 2026-11-29 — Confirmation redirect used a bare domain and failed path validation
+
+After the email template was fixed, the confirmation link opened
+`https://zdtaludwhxnjutosrnvi.supabase.co/wellnesswithwritingale.com#access_token=…`
+and returned `{"error":"requested path is invalid"}`. Auth logs show `/verify`
+returned 303, so token verification succeeded; the failure was the redirect target.
+
+The client already sends `window.location.origin` with its HTTPS scheme. The live
+Dashboard Site URL was therefore saved as bare `wellnesswithwritingale.com`, which
+GoTrue treated as a relative path. The runbook now pins the production values:
+Site URL `https://wellnesswithwritingale.com`, plus exact/wildcard redirect URLs
+for that origin. The custom domain was verified to return HTTP 200. The Dashboard
+configuration itself was not changed from this environment.
+
 ## 2026-11-27 — Password peek controls and signup confirmation-email failure
 
 Added a shared `PasswordInput` with an accessible eye toggle to Login, Signup,
@@ -17,12 +134,13 @@ logs to the live Confirm signup template, not SMTP or the client request:
 html/template:.../templates/confirmation:5:14: no such template "header.html"
 ```
 
-The Dashboard template still contains `{{ template "header.html" }}` but that
-partial does not exist. The repository template is already complete HTML; the
-Dashboard body must be replaced wholesale with `supabase/email-templates/confirm-signup.html`.
-The client now maps this known GoTrue error to actionable retry/support copy and
-has an adapter regression test. The Dashboard template itself was not changed
-from this environment.
+The repository template's opening HTML comment contained the same
+`{{ template "header.html" }}` directive on line 5. GoTrue evaluates directives even
+inside HTML comments, so pasting the whole file reproduced the failure. The comment
+has been removed and `supabase/email-templates/confirm-signup.html` is now paste-safe;
+replace the whole Dashboard body with the entire file. The client also maps this known
+GoTrue error to actionable retry/support copy and has an adapter regression test.
+The Dashboard template itself was not changed from this environment.
 
 Verification: 74 tests passed, typecheck passed, lint had 0 errors (the same 7
 Fast Refresh warnings), and both production/demo builds passed. The built signup

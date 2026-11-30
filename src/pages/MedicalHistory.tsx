@@ -10,11 +10,13 @@ import { Avatar } from "../components/ui/Avatar";
 import { Badge, type Tone } from "../components/ui/Badge";
 import { ErrorNote } from "../components/ui/ErrorNote";
 import { CodeGate } from "../components/ui/CodeGate";
+import { ConsentSummaryView } from "../components/ConsentSection";
 import { useDoctorCode } from "../auth-doctor";
 import { loadPatients, useAsync } from "../data/api";
 import { loadMedicalReviews } from "../utils/medicalReviews";
 import { formatDate } from "../utils/format";
 import { cn } from "../utils/cn";
+import type { ClinicalConsent } from "../types";
 
 interface FlatEvent {
   patientId: string;
@@ -27,6 +29,7 @@ interface FlatEvent {
   type: string;
   description: string;
   provider: string;
+  consent?: ClinicalConsent;
 }
 
 const typeIcon: Record<string, React.ElementType> = {
@@ -64,6 +67,7 @@ function MedicalHistoryInner() {
       type: "Medical Review",
       description: [r.historyOfEvents, reviewVitalsSummary(r.vitals)].filter(Boolean).join(" · "),
       provider: "WWW intake review",
+      consent: r.consent,
     }));
     return [
       ...reviewEvents,
@@ -181,6 +185,7 @@ function MedicalHistoryInner() {
                         </div>
                         <p className="mt-2 text-sm text-slate-600">{e.description}</p>
                         <p className="mt-2 text-xs text-slate-500">Provider: {e.provider}</p>
+                        <ConsentSummaryView consent={e.consent} />
                       </div>
                     </li>
                   );

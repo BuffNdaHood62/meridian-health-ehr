@@ -45,5 +45,6 @@ there is no waiting-approval screen.
 
 If signup returns **Error sending confirmation email** and Auth logs say
 `no such template "header.html"`, the Dashboard body still contains a partial include.
-Replace the entire Confirm signup body with `confirm-signup.html`; do not paste only the
-card or keep `{{ template "header.html" }}` unless that partial actually exists.
+Replace the entire Confirm signup body with `confirm-signup.html`. That file is paste-safe:
+it has no opening comment because GoTrue evaluates template directives even inside HTML
+comments. Do not add a `header.html` include unless that partial actually exists.

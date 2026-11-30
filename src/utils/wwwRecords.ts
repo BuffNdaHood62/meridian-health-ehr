@@ -7,6 +7,7 @@
 
 import type { WwwVisitEntry, MedicalReviewEntry } from "../types";
 import { findDemographics } from "./demographics";
+import { consentRecordLines } from "./consent";
 
 const ENTRIES_KEY = "www-client-entries";
 
@@ -90,6 +91,7 @@ export function registerReviewAsVisit(review: MedicalReviewEntry): WwwVisitEntry
     complaints: review.historyOfEvents,
     allergies: "",
     diagnosis: review.diagnosis,
+    consent: review.consent,
     address: bio?.address,
     nextOfKin: bio?.nextOfKin,
     nextOfKinPhone: bio?.nextOfKinPhone,
@@ -173,5 +175,6 @@ export function clientRecordText(entry: WwwVisitEntry): string {
     line("Next of kin", entry.nextOfKin ? `${entry.nextOfKin}${entry.nextOfKinPhone ? ` (${entry.nextOfKinPhone})` : ""}` : undefined),
     line("Mother", entry.motherName ? `${entry.motherName}${entry.motherPhone ? ` (${entry.motherPhone})` : ""}` : undefined),
     line("Father", entry.fatherName ? `${entry.fatherName}${entry.fatherPhone ? ` (${entry.fatherPhone})` : ""}` : undefined),
+    ...(entry.consent ? consentRecordLines(entry.consent) : []),
   ].filter((s): s is string => s != null).join("\n");
 }

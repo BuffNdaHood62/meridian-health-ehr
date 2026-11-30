@@ -1,28 +1,3 @@
-<!--
-  Supabase → Authentication → Email Templates → "Confirm signup".
-  Subject field:  Confirm your Wellness with Writingale account
-  Paste everything below the comment into the body editor. If the Dashboard shows
-  {{ template "header.html" }} partials, replace the whole template with this file.
-
-  {{ .Email }} and {{ .ConfirmationURL }} are GoTrue variables — keep them verbatim.
-  This is the confirmation link; "Confirm email" must be ON in Authentication → Providers
-  → Email, and the URL it contains is built from Site URL unless the redirect is
-  allowlisted (GO-LIVE-RUNBOOK.md §4 / R-23). Fixing the localhost link is a Dashboard
-  change, not a template change.
-
-  Visual source of truth: src/index.css (brand ramp), src/pages/Login.tsx (wordmark
-  block), src/components/ui/WwwLogo.tsx (the mark: a cross on a brand-600 tile).
-  Email clients ignore <style> blocks inconsistently, so every rule is inline and the
-  layout is tables. Inter is declared first and degrades to Helvetica/Arial — no webfont
-  @import, which Outlook and Gmail strip.
-
-  Copy rules (root AGENTS.md — no claimed control the code does not implement):
-  - No expiry time: the confirmation token has no configured lifetime here.
-  - No "secure/encrypted/HIPAA" wording.
-  - Says confirmation activates testing access; Admin is assigned separately (R-25).
-  - support@example.org is the same deploy-time placeholder as VITE_SUPPORT_EMAIL.
-    Replace both together so mail and app never disagree.
--->
 <div style="margin:0;padding:0;background-color:#f1f5f9;">
   <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
     Confirm this address to activate testing sign-in.

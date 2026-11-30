@@ -5,6 +5,7 @@ import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
 import { Modal } from "../components/ui/Modal";
 import { ErrorNote } from "../components/ui/ErrorNote";
+import { ConsentSummaryView } from "../components/ConsentSection";
 import { WWW_AGE_BANDS, type WwwAgeBand, type WwwStatus, type WwwVisitEntry } from "../types";
 import { ensureSeeded, addEntry, groupClients, nextWwwNumber, wwwNumberForClient } from "../utils/wwwRecords";
 import { printClientRecord, emailClientRecord } from "../utils/recordExport";
@@ -467,6 +468,7 @@ function FragmentRow({
                       {v.fatherName && <p><span className="font-medium">Father:</span> {v.fatherName}{v.fatherPhone ? ` (${v.fatherPhone})` : ""}</p>}
                     </div>
                   )}
+                  <ConsentSummaryView consent={v.consent} />
                   <p className="mt-2 text-[10px] italic text-slate-400">Locked record — entries cannot be edited after saving.</p>
                 </div>
               ))}

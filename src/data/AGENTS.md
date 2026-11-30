@@ -1,10 +1,10 @@
 # data/ — record set + read assembly
 
 ## Purpose
-`mockData.ts` is the fake clinical record set (demo/test fixture). `api.ts` is the read layer the pages consume: Supabase when configured, the fixture **only in demo mode**.
+`mockData.ts` is the fake clinical record set (demo/test fixture). `api.ts` is the read layer the pages consume: Supabase when configured, the fixture **only in demo mode**. `beneficiaryRecords.ts` is the RPC-only client for monthly beneficiary records and has no mock fallback.
 
 ## Ownership
-- New domain content → `mockData.ts`. New query/assembly → `api.ts`.
+- New domain content → `mockData.ts`. New query/assembly → `api.ts`. Beneficiary-record queries and mutations → `beneficiaryRecords.ts`; never query the private record tables directly from the browser.
 - Domain types live ONLY in `src/types.ts`; don't widen a type by adding fields to the fixture.
 - Nothing outside `src/` may import `mockData`; `src/utils/**` may not import it at all (ESLint boundary in `eslint.config.js`) — pure logic receives its data from the caller.
 
@@ -30,7 +30,7 @@
 - Mark simplifications with `ponytail:` comments naming ceiling + upgrade path.
 
 ## Verification
-- `npx eslint src/data/api.ts`, `npx tsc --noEmit -p .`.
+- `npx eslint src/data/api.ts src/data/beneficiaryRecords.ts`, `npx tsc --noEmit -p .`.
 - `npm run build` must produce an artifact that shows `StartupBlocked` without backend env; `npm run build:demo` must still render the fixture.
 
 ## Child DOX Index

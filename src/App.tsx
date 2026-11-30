@@ -16,6 +16,7 @@ import LabResults from "./pages/LabResults";
 import MedicalHistory from "./pages/MedicalHistory";
 import Messages from "./pages/Messages";
 import Settings from "./pages/Settings";
+import BeneficiaryRecords from "./pages/BeneficiaryRecords";
 import ShareView from "./pages/ShareView";
 
 // Scrolls to top on route change for a clean page transition
@@ -52,6 +53,7 @@ export default function App() {
               <Route path="orders" element={<Orders />} />
               <Route path="labs" element={<LabResults />} />
               <Route path="history" element={<MedicalHistory />} />
+              <Route path="beneficiary-records" element={<BeneficiaryRecords />} />
               <Route path="messages" element={<Messages />} />
               <Route path="settings" element={<Settings />} />
             </Route>
