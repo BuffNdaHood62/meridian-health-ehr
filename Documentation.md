@@ -4,6 +4,15 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-11-30 — Avoid invalid order reads before patient selection
+
+Dashboard Medical Review and the Orders page could call `loadOrders("")` while no
+patient was selected, producing `patient_id=eq.` and a PostgREST 400. The shared
+loader now returns an empty list for an empty ID without touching Supabase; a
+backend-mode regression test asserts that no query is made. The separate repeated
+`vitals` `net::ERR_BLOCKED_BY_CLIENT` error was diagnosed as a browser/extension
+block before the request reached Supabase, not a database or migration failure.
+
 ## 2026-11-30 — Generalize monthly records around beneficiaries
 
 Renamed the records route to `/beneficiary-records`, its page/data/form modules,

@@ -203,6 +203,7 @@ export async function sendMessage(msg: Message): Promise<string> {
 }
 
 export async function loadOrders(patientId: string): Promise<OrderItem[]> {
+  if (!patientId) return [];
   if (demoFallback("loadOrders")) return mockOrders.filter((o) => o.patientId === patientId);
   const { data, error } = await supabase.from("orders").select("*").eq("patient_id", patientId);
   ensure(error, "Failed to load orders");
