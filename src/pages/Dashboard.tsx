@@ -6,10 +6,11 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { StatCard } from "../components/ui/StatCard";
 import { Card, CardHeader } from "../components/ui/Card";
 import { ErrorNote } from "../components/ui/ErrorNote";
+import { ConsentSection } from "../components/ConsentSection";
 import { WwwLogo } from "../components/ui/WwwLogo";
 import { departmentStats } from "../data/mockData";
 import { loadPatients, loadAppointments as loadMockAppointments, loadOrders, useAsync } from "../data/api";
-import type { Patient, MedicalReviewEntry } from "../types";
+import type { Patient, MedicalReviewEntry, ClinicalConsent } from "../types";
 import { addMedicalReview } from "../utils/medicalReviews";
 import { registerReviewAsVisit } from "../utils/wwwRecords";
 import {
@@ -20,6 +21,7 @@ import {
   loadAppointments, addAppointment, cancelAppointment, todayIso, type WwwAppointment,
 } from "../utils/appointments";
 import { cn } from "../utils/cn";
+import { consentProblems, emptyConsent, isConsentComplete } from "../utils/consent";
 
 const inputCls =
   "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100";
@@ -152,8 +154,9 @@ function MedicalReviewSlot({ patients, onSaved }: { patients: Patient[]; onSaved
   const [resp, setResp] = useState("");
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
+  const [consent, setConsent] = useState<ClinicalConsent>(() => emptyConsent());
 
-  const valid = clientName.trim() !== "" && diagnosis.trim() !== "" && events.trim() !== "";
+  const valid = clientName.trim() !== "" && diagnosis.trim() !== "" && events.trim() !== "" && isConsentComplete(consent);
 
   // Show the matched client's active orders alongside the review (spec §1).
   const matched = patients.find((p) => `${p.firstName} ${p.lastName}` === clientName.trim());
@@ -173,10 +176,12 @@ function MedicalReviewSlot({ patients, onSaved }: { patients: Patient[]; onSaved
         pulseBpm: numOrNull(pulse), respirationRate: numOrNull(resp),
         heightCm: numOrNull(height), weightKg: numOrNull(weight),
       },
+      consent: { ...consent, recordedAt: new Date().toISOString() },
       savedAt: new Date().toISOString(),
     });
     setClientName(""); setDiagnosis(""); setEvents("");
     setTemp(""); setSpo2(""); setBpSys(""); setBpDia(""); setPulse(""); setResp(""); setHeight(""); setWeight("");
+    setConsent(emptyConsent());
   };
 
   return (
@@ -225,6 +230,12 @@ function MedicalReviewSlot({ patients, onSaved }: { patients: Patient[]; onSaved
             <VitalInput label="Weight kg" value={weight} onChange={setWeight} min={0.3} max={400} step="0.1" />
           </div>
         </fieldset>
+        <ConsentSection value={consent} onChange={setConsent} />
+        {consentProblems(consent).length > 0 && (
+          <p className="text-xs text-slate-500" data-testid="consent-required-note">
+            Complete the required consent details before saving this review.
+          </p>
+        )}
         <button
           onClick={submit}
           disabled={!valid}

@@ -24,11 +24,11 @@ export const USERS: WWWUser[] = [
 
 /** Which nav destinations each role may see (RFD §2.2 access levels) */
 export const ROLE_ROUTES: Record<Role, string[]> = {
-  doctor: ["/", "/patients", "/orders", "/labs", "/history", "/messages", "/settings"],
-  nurse: ["/", "/patients", "/orders", "/labs", "/history", "/messages", "/settings"],
-  reception: ["/", "/patients", "/messages", "/settings"],
-  admin: ["/", "/messages", "/settings"],
-  lab: ["/", "/labs", "/messages", "/settings"],
+  doctor: ["/", "/patients", "/orders", "/labs", "/history", "/beneficiary-records", "/messages", "/settings"],
+  nurse: ["/", "/patients", "/orders", "/labs", "/history", "/beneficiary-records", "/messages", "/settings"],
+  reception: ["/", "/patients", "/beneficiary-records", "/messages", "/settings"],
+  admin: ["/", "/beneficiary-records", "/messages", "/settings"],
+  lab: ["/", "/labs", "/beneficiary-records", "/messages", "/settings"],
 };
 
 export function canAccess(role: Role, pathname: string): boolean {

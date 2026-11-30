@@ -42,10 +42,11 @@ because it shells out to a local `pg_dump` that isn't installed.
       `StartupBlocked`, no demo banner or demo entry, and a bad credential returns
       GoTrue's own "Invalid login credentials" — so the anon key is inlined and the
       backend is genuinely reached.
-- [ ] §4 **GoTrue URL configuration is wrong and breaks signup (R-23).** Site URL is
-      still a localhost address, so the email confirmation link mailed to a real
-      signup points at a dev machine. Set Site URL + Redirect URLs to
-      `https://meridian-health-ehr.vercel.app` before testing any signup path.
+- [ ] §4 **GoTrue URL configuration is wrong and breaks signup (R-23).** The live
+      verification link redirected to `/wellnesswithwritingale.com` on the Supabase
+      domain, which means the Site URL was saved as a bare domain without `https://`.
+      Set Site URL + Redirect URLs to the absolute production URLs below before
+      testing any signup path.
 - [ ] §4 GoTrue: confirm **Confirm email = ON** and **TOTP = ON** in the
       Dashboard. Not verified from here — the CLI does not report auth settings.
 - [ ] §5 First admin bootstrap + one enrolled TOTP factor. `auth.mfa_factors`
@@ -173,24 +174,26 @@ select proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
 
 ## 4. GoTrue settings (Dashboard, not SQL)
 
-- [ ] **Authentication → URL Configuration — this is broken right now.** Site URL is
-      still a localhost address, so every email link GoTrue mints (signup
-      confirmation now; password recovery and invites as soon as they are wired)
-      points at a dev machine and a real person can never activate their account.
-      - Site URL: `https://meridian-health-ehr.vercel.app`
-      - Redirect URLs: `https://meridian-health-ehr.vercel.app/**` — add
-        `http://localhost:5173/**` only if you want links usable during local dev.
-      Keep it to the exact origin. The router is `HashRouter`, so the link must land
-      on `/` and let GoTrue append its `#access_token=…` fragment — a path-based
-      `/confirm` URL does not exist in a single-file build and would 404.
+- [ ] **Authentication → URL Configuration — this is broken right now.** A bare
+      `wellnesswithwritingale.com` Site URL makes GoTrue redirect to
+      `https://zdtaludwhxnjutosrnvi.supabase.co/wellnesswithwritingale.com`, which
+      returns `{"error":"requested path is invalid"}`. Use absolute HTTPS URLs:
+      - Site URL: `https://wellnesswithwritingale.com`
+      - Redirect URLs: `https://wellnesswithwritingale.com/` and
+        `https://wellnesswithwritingale.com/**`
+      - Optional Vercel origin: `https://meridian-health-ehr.vercel.app/**`
+      - Optional local dev: `http://localhost:5173/**`
+      Keep production to the exact origin. The router is `HashRouter`, so the link
+      must land on `/` and let GoTrue append its `#access_token=…` fragment — a
+      path-based `/confirm` URL does not exist in a single-file build and would 404.
       `signUp()` already sends `emailRedirectTo` from `window.location.origin`, but
       GoTrue **silently drops** a redirect that is not on this allowlist and falls
       back to Site URL, so setting the allowlist is the fix and the code alone does
       nothing.
       Verify after saving: run a real signup on the deployed site, open the mail, and
-      confirm the link's host is `meridian-health-ehr.vercel.app`. After `0012` is
-      applied, the confirmed tester should reach sign-in and then the dashboard with
-      their selected clinical role; Admin is assigned separately (R-25).
+      confirm the link returns to `https://wellnesswithwritingale.com/#access_token=…`.
+      After `0012` is applied, the confirmed tester should reach sign-in and then the
+      dashboard with their selected clinical role; Admin is assigned separately (R-25).
 - [ ] `INVITE_REDIRECT_TO` must be set on the `invite` Edge Function to the same
       origin, or ADR-0005 invitations inherit the localhost Site URL too.
 - [ ] Authentication → Email Templates: paste the bodies from

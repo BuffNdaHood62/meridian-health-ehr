@@ -1,3 +1,5 @@
+import type { Role } from "./users";
+
 // ============================================================================
 // EHR Domain Types
 // Centralized type definitions for the Electronic Health Record system.
@@ -173,6 +175,24 @@ export interface Alert {
 // WWW registry (spec 2026-09-28)
 // ============================================================================
 
+export type ConsentMethod = "verbal_witnessed" | "signed_paper";
+
+/** Caregiver/patient permissions recorded during a clinical intake. */
+export interface ClinicalConsent {
+  caregiverName: string;
+  relationship: string;
+  clinicalCare: boolean;
+  dataUse: boolean;
+  electronicRecords: boolean;
+  childAssent: boolean;
+  followUpContact: boolean;
+  photosVideos: boolean;
+  communications: boolean;
+  method: ConsentMethod | "";
+  takenBy: string;
+  recordedAt: string;
+}
+
 /** Medical Review captured on the Dashboard; registered into Medical History. */
 export interface MedicalReviewEntry {
   id: string;
@@ -180,6 +200,7 @@ export interface MedicalReviewEntry {
   diagnosis: string;
   historyOfEvents: string;
   vitals: Record<string, number | null>;
+  consent?: ClinicalConsent;
   savedAt: string;
 }
 
@@ -210,6 +231,7 @@ export interface WwwVisitEntry {
   allergies: string;
   /** Diagnosis carried in from a Dashboard Medical Review ("" for manual entries). */
   diagnosis?: string;
+  consent?: ClinicalConsent;
   // Demographics / biography (spec §1) — optional, filled from the demographics slot.
   address?: string;
   nextOfKin?: string;
@@ -230,4 +252,92 @@ export interface WwwVisitEntry {
   };
   visitAt: string;
   savedAt: string;
+}
+
+// ============================================================================
+// Monthly beneficiary records
+// ============================================================================
+
+export type RecordAccessRole = "none" | "admin" | "health_staff" | "viewer";
+export type RecordAccessLevel = "viewer" | "health_staff";
+
+export interface RecordAccess {
+  role: RecordAccessRole;
+  canView: boolean;
+  canManage: boolean;
+  canManagePassword: boolean;
+}
+
+export interface RecordMonth {
+  id: string;
+  year: number;
+  month: number;
+  folderCount: number;
+}
+
+export interface RecordFolder {
+  id: string;
+  monthId: string;
+  name: string;
+  beneficiaryCount: number;
+  passwordProtected: boolean;
+  unlocked: boolean;
+  sessionTimeoutMinutes: number;
+  canManage: boolean;
+  canManagePassword: boolean;
+}
+
+export interface Beneficiary {
+  membershipId: string;
+  beneficiaryId: string;
+  fullName: string;
+  registrationNumber: string | null;
+  folderName: string;
+  measurementCount: number;
+  lastMeasurementAt: string | null;
+}
+
+export interface HealthMeasurement {
+  id: string;
+  membershipId: string;
+  measuredAt: string;
+  temperatureC: number | null;
+  weightKg: number | null;
+  bpSystolic: number | null;
+  bpDiastolic: number | null;
+  spo2: number | null;
+  heartRate: number | null;
+  recordedBy: string | null;
+  recordedByName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface HealthMeasurementInput {
+  measuredAt: string;
+  temperatureC: number | null;
+  weightKg: number | null;
+  bpSystolic: number | null;
+  bpDiastolic: number | null;
+  spo2: number | null;
+  heartRate: number | null;
+}
+
+export interface RecordAccessUser {
+  userId: string;
+  fullName: string;
+  email: string;
+  appRole: Role;
+  accessLevel: RecordAccessLevel | null;
+}
+
+export interface RecordAccessLog {
+  id: string;
+  folderId: string | null;
+  folderName: string | null;
+  userId: string | null;
+  userName: string | null;
+  action: string;
+  detail: Record<string, unknown>;
+  createdAt: string;
 }

@@ -9,7 +9,8 @@ verified end-to-end in a rolled-back transaction). `0011` — two-owner
 invite-only provisioning (ADR-0005) — is authored and **not applied**: it aborts
 until the owner set is bootstrapped, and `wellnesswithwritingale@gmail.com` does
 not exist yet. `0012` — testing auto-approval for public clinical signups — was
-applied on 2026-11-27. For any other project, start from
+applied on 2026-11-27. The monthly beneficiary-records migrations were applied on
+2026-11-29 and generalized by a forward rename on 2026-11-30. For any other project, start from
 `supabase migration list` — do not assume.
 
 ## What's here
@@ -45,6 +46,17 @@ applied on 2026-11-27. For any other project, start from
   clinical signups immediately receive verified membership and their selected role;
   Admin requests are clamped to reception. **Applied 2026-11-27** after `0010`;
   any future `0011` cutover intentionally replaces this trigger again (R-25).
+- `migrations/20261129205352_student_health_records.sql` — original monthly
+  folders, explicit per-user entitlements, bcrypt folder passwords, rate-limited
+  unlock sessions, memberships, measurements and append-only access logs.
+  **Applied 2026-11-29** with `20261129212646` (session constraint) and
+  `20261129214940` (audit folder-history) forward fixes.
+- `migrations/20261130081832_generalize_beneficiary_records.sql` — forward-only
+  rename to `record_*` tables/RPCs and shared `beneficiaries`; retains rows,
+  UUIDs, password hashes and sessions. **Applied 2026-11-30**; pre/post row
+  checksums matched and `tests/beneficiary_records.sql` passed in a rolled-back
+  transaction. The client must be deployed with this schema because old RPC names
+  are removed.
 - `functions/invite/index.ts` — owner-only email invite that sends a GoTrue invite
   link (the invitee sets their own password). The only holder of the service key.
   **Not deployed and not type-checked** — no Deno runtime here; see `functions/README.md`.

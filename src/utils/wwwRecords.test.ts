@@ -61,4 +61,26 @@ describe("clientRecordText", () => {
     expect(text).toContain("BP 120/80 mmHg");
     expect(text).toContain("Weight 70 kg");
   });
+
+  it("includes recorded consent in the exported client record", () => {
+    const entry = mk("001", "Adebayo Okonkwo", "2026-09-12T09:00:00.000Z");
+    entry.consent = {
+      caregiverName: "Grace Etim",
+      relationship: "Mother",
+      clinicalCare: true,
+      dataUse: true,
+      electronicRecords: true,
+      childAssent: true,
+      followUpContact: false,
+      photosVideos: false,
+      communications: false,
+      method: "verbal_witnessed",
+      takenBy: "Nurse Patel",
+      recordedAt: "2026-09-12T09:05:00.000Z",
+    };
+    const text = clientRecordText(entry);
+    expect(text).toContain("Given by: Grace Etim (Mother)");
+    expect(text).toContain("Taken by: Nurse Patel");
+    expect(text).toContain("Required: care yes");
+  });
 });

@@ -1,0 +1,133 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  addRecordBeneficiary,
+  listRecordBeneficiaries,
+  listRecordFolders,
+  listRecordMonths,
+  unlockRecordFolder,
+} from "./beneficiaryRecords";
+
+const mocks = vi.hoisted(() => ({
+  requireSupabase: vi.fn(),
+  rpc: vi.fn(),
+}));
+
+vi.mock("../lib/supabase", () => ({
+  requireSupabase: mocks.requireSupabase,
+}));
+
+describe("beneficiary records data client", () => {
+  beforeEach(() => {
+    mocks.requireSupabase.mockReset();
+    mocks.rpc.mockReset();
+    mocks.requireSupabase.mockReturnValue({ rpc: mocks.rpc });
+  });
+
+  it("maps monthly RPC rows into domain types", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: [{ id: "month-1", year: 2026, month: 1, folder_count: 2 }],
+      error: null,
+    });
+
+    await expect(listRecordMonths()).resolves.toEqual([
+      { id: "month-1", year: 2026, month: 1, folderCount: 2 },
+    ]);
+    expect(mocks.rpc).toHaveBeenCalledWith("list_record_months", {});
+  });
+
+  it("maps folder security metadata without exposing password hashes", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: [{
+        id: "folder-1",
+        month_id: "month-1",
+        name: "Community Care",
+        beneficiary_count: 4,
+        password_protected: true,
+        unlocked: false,
+        session_timeout_minutes: 15,
+        can_manage: true,
+        can_manage_password: false,
+      }],
+      error: null,
+    });
+
+    const rows = await listRecordFolders("month-1");
+    expect(rows[0]).toMatchObject({
+      id: "folder-1",
+      name: "Community Care",
+      beneficiaryCount: 4,
+      passwordProtected: true,
+      unlocked: false,
+      canManagePassword: false,
+    });
+    expect(rows[0]).not.toHaveProperty("password_hash");
+  });
+
+  it("maps shared beneficiaries and their folder memberships", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: [{
+        membership_id: "membership-1",
+        beneficiary_id: "beneficiary-1",
+        full_name: "Community Care Probe",
+        registration_number: "CARE-001",
+        folder_name: "Family Support",
+        measurement_count: 2,
+        last_measurement_at: "2026-01-11T09:00:00Z",
+      }],
+      error: null,
+    });
+
+    await expect(listRecordBeneficiaries("folder-1")).resolves.toEqual([{
+      membershipId: "membership-1",
+      beneficiaryId: "beneficiary-1",
+      fullName: "Community Care Probe",
+      registrationNumber: "CARE-001",
+      folderName: "Family Support",
+      measurementCount: 2,
+      lastMeasurementAt: "2026-01-11T09:00:00Z",
+    }]);
+    expect(mocks.rpc).toHaveBeenCalledWith("list_record_beneficiaries", { p_folder_id: "folder-1" });
+  });
+
+  it("sends beneficiary registration numbers to the renamed RPC", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: { membership_id: "membership-1", beneficiary_id: "beneficiary-1" },
+      error: null,
+    });
+
+    await expect(addRecordBeneficiary({
+      folderId: "folder-1",
+      fullName: "Community Care Probe",
+      registrationNumber: "CARE-001",
+    })).resolves.toEqual({ membershipId: "membership-1", beneficiaryId: "beneficiary-1" });
+    expect(mocks.rpc).toHaveBeenCalledWith("add_record_beneficiary", {
+      p_folder_id: "folder-1",
+      p_full_name: "Community Care Probe",
+      p_registration_number: "CARE-001",
+    });
+  });
+
+  it("returns structured unlock failures for rate-limit messaging", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: { ok: false, error: "RATE_LIMITED", retry_after_seconds: 900 },
+      error: null,
+    });
+
+    await expect(unlockRecordFolder("folder-1", "wrong-password")).resolves.toEqual({
+      ok: false,
+      error: "RATE_LIMITED",
+      expiresAt: undefined,
+      retryAfterSeconds: 900,
+      remainingAttempts: undefined,
+    });
+  });
+
+  it("throws backend errors instead of returning mock records", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: null,
+      error: { message: "FOLDER_LOCKED" },
+    });
+
+    await expect(listRecordFolders("month-1")).rejects.toThrow("FOLDER_LOCKED");
+  });
+});

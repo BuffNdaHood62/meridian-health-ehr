@@ -1,5 +1,6 @@
 import {
   LayoutDashboard,
+  CalendarDays,
   Users,
   ClipboardList,
   FlaskConical,
@@ -27,6 +28,7 @@ export const navItems: NavItem[] = [
   { label: "WWW Orders", to: "/orders", icon: ClipboardList },
   { label: "Lab Results", to: "/labs", icon: FlaskConical },
   { label: "Medical History", to: "/history", icon: History },
+  { label: "Beneficiary Records", to: "/beneficiary-records", icon: CalendarDays },
   { label: "Messages", to: "/messages", icon: MessageSquare },
   { label: "Settings", to: "/settings", icon: Settings },
 ];
