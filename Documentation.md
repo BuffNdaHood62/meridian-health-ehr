@@ -4,6 +4,17 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-11-30 — Remove hospital-style dashboard metrics and scheduling
+
+Removed the WWW Clients, WWW Admitted Clients, WWW Priority Clients and WWW
+Scheduled Appointments KPI cards, along with their admission/acuity counts, mock
+department-bed total and scheduled-appointment count. Also removed the Dashboard
+`AppointmentSlot` booking/cancellation form and its local appointment state from
+the active dashboard path; the underlying `src/utils/appointments.ts` store remains
+for any existing callers/data. The dashboard now has no KPI-card row, matching
+this non-hospital workspace. A historical RFD entry still describes the retired
+layout for traceability.
+
 ## 2026-11-30 — Avoid invalid order reads before patient selection
 
 Dashboard Medical Review and the Orders page could call `loadOrders("")` while no

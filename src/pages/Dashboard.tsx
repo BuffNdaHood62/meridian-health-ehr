@@ -1,25 +1,20 @@
 import { useEffect, useState } from "react";
 import {
-  Users, BedDouble, CalendarClock, Siren, Stethoscope, UserRound, CalendarPlus,
+  Users, Stethoscope, UserRound,
 } from "lucide-react";
 import { PageHeader } from "../components/ui/PageHeader";
-import { StatCard } from "../components/ui/StatCard";
 import { Card, CardHeader } from "../components/ui/Card";
 import { ErrorNote } from "../components/ui/ErrorNote";
 import { ConsentSection } from "../components/ConsentSection";
 import { WwwLogo } from "../components/ui/WwwLogo";
-import { departmentStats } from "../data/mockData";
-import { loadPatients, loadAppointments as loadMockAppointments, loadOrders, useAsync } from "../data/api";
+import { loadPatients, loadOrders, useAsync } from "../data/api";
 import type { Patient, MedicalReviewEntry, ClinicalConsent } from "../types";
 import { addMedicalReview } from "../utils/medicalReviews";
 import { registerReviewAsVisit } from "../utils/wwwRecords";
 import {
-  loadDemographics, saveDemographics, findDemographics, ageBandFromDob,
+  saveDemographics, findDemographics, ageBandFromDob,
   EMPTY_DEMOGRAPHICS, type Demographics,
 } from "../utils/demographics";
-import {
-  loadAppointments, addAppointment, cancelAppointment, todayIso, type WwwAppointment,
-} from "../utils/appointments";
 import { cn } from "../utils/cn";
 import { consentProblems, emptyConsent, isConsentComplete } from "../utils/consent";
 
@@ -272,92 +267,9 @@ function VitalInput({
   );
 }
 
-// Spec 2026-09-28 — scheduling was removed as a page; appointments are booked
-// here and feed the WWW Scheduled Appointments KPI.
-function AppointmentSlot({ clientNames, onChanged }: { clientNames: string[]; onChanged: () => void }) {
-  const [list, setList] = useState<WwwAppointment[]>(loadAppointments);
-  const [clientName, setClientName] = useState("");
-  const [date, setDate] = useState(todayIso());
-  const [time, setTime] = useState("09:00");
-  const [reason, setReason] = useState("");
-  const canBook = clientName.trim() !== "" && date !== "" && time !== "";
-
-  const book = () => {
-    if (!canBook) return;
-    const next = addAppointment({
-      id: `ap-${crypto.randomUUID()}`,
-      clientName: clientName.trim(),
-      date, time,
-      reason: reason.trim(),
-      createdAt: new Date().toISOString(),
-    });
-    setList(next);
-    onChanged();
-    setClientName(""); setReason("");
-  };
-
-  return (
-    <Card>
-      <CardHeader
-        title="Schedule an appointment"
-        subtitle={list.length > 0 ? `${list.length} booked · soonest ${list[0].date} ${list[0].time}` : "Booked appointments appear in the KPI above"}
-        icon={<CalendarPlus className="h-[18px] w-[18px]" />}
-      />
-      <div className="space-y-3 p-5">
-        <input
-          value={clientName}
-          onChange={(e) => setClientName(e.target.value)}
-          placeholder="Client name *"
-          data-testid="appt-client"
-          className={inputCls}
-          list="www-appt-clients"
-        />
-        <datalist id="www-appt-clients">{clientNames.map((n) => <option key={n} value={n} />)}</datalist>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Date *" type="date" value={date} onChange={setDate} testId="appt-date" />
-          <Field label="Time *" type="time" value={time} onChange={setTime} testId="appt-time" />
-        </div>
-        <Field label="Reason" value={reason} onChange={setReason} placeholder="Follow-up, review, lab…" />
-        <button
-          onClick={book}
-          disabled={!canBook}
-          data-testid="appt-book"
-          className="w-full rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-        >
-          Book appointment
-        </button>
-        {list.length > 0 && (
-          <ul className="divide-y divide-slate-50">
-            {list.slice(0, 5).map((a) => (
-              <li key={a.id} className="flex items-center justify-between gap-3 py-2 text-xs">
-                <span className="font-medium text-slate-700">{a.clientName} · {a.date} {a.time}</span>
-                <button
-                  onClick={() => { setList(cancelAppointment(a.id)); onChanged(); }}
-                  data-testid={`appt-cancel-${a.id}`}
-                  className="tappable text-rose-600 hover:underline"
-                >
-                  Cancel
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </Card>
-  );
-}
-
 export default function Dashboard() {
   const { data: patients, error: patientsError } = useAsync(loadPatients, []);
-  const { data: appointments, error: apptsError } = useAsync(loadMockAppointments, []);
-  const active = (patients ?? []).filter((p) => ["ICU", "Admitted", "Observation"].includes(p.status));
-  const priorityClients = (patients ?? []).filter((p) => p.acuity === "Critical" || p.acuity === "Serious");
-
-  const [booked, setBooked] = useState<WwwAppointment[]>(loadAppointments);
-  const todayAppts = (appointments ?? []).filter((a) => a.status !== "Cancelled").length
-    + booked.filter((a) => a.date >= todayIso()).length;
-
-  const usedBeds = departmentStats.reduce((s, d) => s + d.census, 0);
+  const clientCount = patients?.length ?? 0;
 
   const hour = new Date().getHours();
   const dayPart = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
@@ -375,15 +287,9 @@ export default function Dashboard() {
     registerReviewAsVisit(r);
   };
 
-  const clientNames = Array.from(new Set([
-    ...(patients ?? []).map((p) => `${p.firstName} ${p.lastName}`),
-    ...Object.values(loadDemographics()).map((d) => `${d.firstName} ${d.lastName}`.trim()),
-  ])).sort((a, b) => a.localeCompare(b));
-
   return (
     <div data-testid="dashboard-page">
       {patientsError && <ErrorNote message={patientsError} testId="dashboard-patients-error" />}
-      {apptsError && <ErrorNote message={apptsError} testId="dashboard-appts-error" />}
       <PageHeader
         title={
           <span className="flex items-center gap-3">
@@ -395,26 +301,15 @@ export default function Dashboard() {
         actions={
           <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
             <Users className="h-4 w-4 text-brand-600" />
-            <span className="text-sm font-medium text-slate-700">{active.length} WWW clients under your care</span>
+            <span className="text-sm font-medium text-slate-700">{clientCount} WWW clients</span>
           </div>
         }
       />
 
-      {/* KPI cards — RFD §3.1 */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatCard label="WWW Clients" value={active.length} icon={<Users className="h-5 w-5" />} tone="brand" trend="up" trendLabel="+3" hint="Admitted & observation clients" />
-        <StatCard label="WWW Admitted Clients" value={usedBeds} icon={<BedDouble className="h-5 w-5" />} tone="blue" hint={`across ${departmentStats.length} departments`} />
-        <StatCard label="WWW Scheduled Appointments" value={todayAppts} icon={<CalendarClock className="h-5 w-5" />} tone="violet" hint="Book below or from the mock schedule" />
-        <StatCard label="WWW Priority Clients" value={priorityClients.length} icon={<Siren className="h-5 w-5" />} tone="red" hint="Critical & serious acuity" />
-      </div>
-
-      {/* RFD §3.2 intake slots */}
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      {/* Intake slots */}
+      <div className="grid gap-6 lg:grid-cols-2">
         <DemographicsSlot />
-        <div className="space-y-6">
-          <MedicalReviewSlot patients={patients ?? []} onSaved={saveReview} />
-          <AppointmentSlot clientNames={clientNames} onChanged={() => setBooked(loadAppointments())} />
-        </div>
+        <MedicalReviewSlot patients={patients ?? []} onSaved={saveReview} />
       </div>
     </div>
   );
