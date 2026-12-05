@@ -4,6 +4,14 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-11-30 — Make the sidebar an overlay drawer
+
+The sidebar now uses one closed-by-default overlay state at every breakpoint.
+Opening it slides the fixed panel in with a 300ms ease-in-out transition over a
+dimmed, blurred backdrop; the page content keeps its layout and is never pushed
+aside. The Topbar button toggles it, while the backdrop, Escape key, close button
+and navigation links close it.
+
 ## 2026-11-30 — Remove the Orders section
 
 Removed the WWW Orders page and route, sidebar/mobile navigation, role-route

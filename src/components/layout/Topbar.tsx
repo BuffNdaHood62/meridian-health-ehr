@@ -8,7 +8,7 @@ import { ErrorNote } from "../ui/ErrorNote";
 import { formatTime } from "../../utils/format";
 import { cn } from "../../utils/cn";
 
-export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
+export function Topbar({ onMenuClick, sidebarOpen }: { onMenuClick: () => void; sidebarOpen: boolean }) {
   const navigate = useNavigate();
   // ponytail: a patients-fetch error leaves search silently empty; every page
   // that renders the same list shows its own ErrorNote. Upgrade path: inline
@@ -66,8 +66,9 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
     <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur lg:px-6">
       <button
         onClick={onMenuClick}
-        className="tappable rounded-lg text-slate-500 hover:bg-slate-100 lg:hidden"
-        aria-label="Open navigation"
+        className="tappable rounded-lg text-slate-500 hover:bg-slate-100"
+        aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
+        aria-expanded={sidebarOpen}
       >
         <Menu className="h-5 w-5" />
       </button>

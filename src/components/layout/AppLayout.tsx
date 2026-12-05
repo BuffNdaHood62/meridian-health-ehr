@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Outlet } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
@@ -6,7 +6,10 @@ import { BottomNav } from "./BottomNav";
 import { DEMO_MODE, SUPPORT_EMAIL, SUPPORT_PHONE } from "../../config";
 
 export function AppLayout() {
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+  const toggleSidebar = useCallback(() => setSidebarOpen((open) => !open), []);
 
   return (
     <div className="min-h-screen bg-slate-100">
@@ -18,9 +21,9 @@ export function AppLayout() {
           DEMO BUILD — synthetic data, no real backend or PHI. Not for clinical use.
         </div>
       )}
-      <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
-      <div className="pb-16 lg:pb-0 lg:pl-72">
-        <Topbar onMenuClick={() => setMobileOpen(true)} />
+      <Sidebar open={sidebarOpen} onClose={closeSidebar} />
+      <div className="pb-16 lg:pb-0">
+        <Topbar onMenuClick={toggleSidebar} sidebarOpen={sidebarOpen} />
         <main className="mx-auto max-w-[1400px] px-4 py-6 lg:px-8" data-print-date={new Date().toLocaleDateString("en-US")}>
           <div className="animate-fade-in">
             <Outlet />

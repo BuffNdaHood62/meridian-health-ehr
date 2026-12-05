@@ -12,18 +12,18 @@ function isActive(to: string, match: ((p: string) => boolean) | undefined, pathn
   return to === "/" ? pathname === "/" : pathname.startsWith(to);
 }
 
-export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose: () => void }) {
+export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { logout, currentUser } = useAuth();
 
-  // Escape closes the mobile drawer
+  // Escape closes the overlay drawer
   useEffect(() => {
-    if (!mobileOpen) return;
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [mobileOpen, onClose]);
+  }, [open, onClose]);
 
   const handleLogout = () => {
     onClose();
@@ -33,21 +33,23 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
 
   return (
     <>
-      {/* Mobile overlay */}
+      {/* Overlay backdrop */}
       <div
         className={cn(
-          "fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-200 ease-out lg:hidden",
-          mobileOpen ? "opacity-100" : "pointer-events-none opacity-0"
+          "fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-300 ease-in-out",
+          open ? "opacity-100" : "pointer-events-none opacity-0"
         )}
         onClick={onClose}
         aria-hidden="true"
+        data-testid="sidebar-backdrop"
       />
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-slate-200 bg-white transition-transform duration-300 ease-[var(--ease-drawer)] lg:translate-x-0",
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
+          "fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-slate-200 bg-white shadow-2xl transition-transform duration-300 ease-in-out",
+          open ? "translate-x-0" : "-translate-x-full"
         )}
+        aria-hidden={!open}
         data-testid="sidebar"
       >
         {/* Brand */}
@@ -61,7 +63,7 @@ export function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose:
           </div>
           <button
             onClick={onClose}
-            className="tappable rounded-lg text-slate-500 hover:bg-slate-100 lg:hidden"
+            className="tappable rounded-lg text-slate-500 hover:bg-slate-100"
             aria-label="Close navigation"
           >
             <X className="h-5 w-5" />
