@@ -1,14 +1,13 @@
 # utils/ — pure logic, no data ownership
 
 ## Purpose
-Deterministic helpers: clinical decision support, record export, demo localStorage stores, auditing, formatting. No component markup, no route knowledge.
+Deterministic helpers: record export, demo localStorage stores, auditing, formatting. No component markup, no route knowledge.
 
 ## Ownership
 - Files here are leaf modules — pages import them, nothing in `utils/` imports a page.
-- **`src/utils/**` may not import `src/data/mockData`** (enforced by `eslint.config.js` `no-restricted-imports`; test files are exempt). Logic takes data from its caller. `runCDS` used to read the mock chart directly, which meant orders were screened against invented patients instead of the loaded one.
+- **`src/utils/**` may not import `src/data/mockData`** (enforced by `eslint.config.js` `no-restricted-imports`; test files are exempt). Logic takes data from its caller.
 
 ## Local Contracts
-- `cds.ts` — `runCDS(patient: CdsPatientContext | null | undefined, draft: DraftOrder): CDSFinding[]`. `CdsPatientContext = Pick<Patient, "allergies" | "medications" | "labs">`, so the caller supplies the chart. `null`/`undefined` ⇒ `[]` (no findings, not a crash). Findings carry a danger level; `Orders.tsx` blocks submit on any danger finding and feeds both the block flag and row styling from ONE `cdsByDraft` memo — never call `runCDS` twice per render. Rule changes need clinician sign-off (risk register R-11).
 - `recordExport.ts` — `printClientRecord(e)` / `emailClientRecord(e)`. Builds the sheet through `dom.ts` (`textContent` only, never `innerHTML` — PHI from a client record must not become markup). Both write an `export` audit entry and prefix provenance; in demo mode prints are watermarked `*** DEMO DATA ***`. Email goes through a `mailto:` that keeps PHI in the body, and the page must show a consent modal before calling it.
 - `dom.ts` — `node(doc, tag, text, style)`: the only DOM-construction primitive; safe by construction.
 - `audit.ts` — `action: "create" | "update" | "delete" | "unlock" | "sign" | "administer" | "export" | "read"`. Exports are `export`, not `read`; don't fold new actions into existing ones.
@@ -25,7 +24,7 @@ Deterministic helpers: clinical decision support, record export, demo localStora
 - Mark simplifications with `ponytail:` comments naming ceiling + upgrade path.
 
 ## Verification
-- `npm run test` must stay green (here: cds / cn / format / wwwRecords; `env.test.ts` and `users.test.ts` live at `src/`).
+- `npm run test` must stay green (here: cn / format / wwwRecords; `env.test.ts` and `users.test.ts` live at `src/`).
 - `npx eslint src/utils/<file>` plus `npx tsc --noEmit -p .` on changed files.
 
 ## Child DOX Index

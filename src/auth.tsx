@@ -37,8 +37,8 @@ import {
 // - The state machine (identity/state.ts) is the source of truth for "what can
 //   this session do"; adapters own the mechanism (GoTrue or localStorage).
 // - Pages keep consuming useAuth(); they never import an adapter.
-// - RequireAuth / RouteAuthenticationGate are UX guards. The server (RLS +
-//   has_recent_mfa in 0008) remains authoritative.
+// - RequireAuth is a UX guard. The server (RLS + has_recent_mfa in 0008)
+//   remains authoritative for protected writes.
 // ============================================================================
 
 export type AuthNext = "app" | "mfa" | "none";
@@ -362,52 +362,6 @@ export function RequireAuth() {
         </div>
       </div>
     );
-  }
-  return <Outlet />;
-}
-
-// ============================================================================
-// RouteAuthenticationGate — asks the adapter whether a sensitive route needs a
-// fresher authentication. Demo: session older than 8h. Supabase: AAL2 with an
-// `amr` timestamp older than 8h. The gate never decides on its own; the
-// adapter (and SQL in 0008) own the rule.
-// ============================================================================
-
-const SENSITIVE_PATHS = ["/orders"];
-
-export function RouteAuthenticationGate() {
-  const { checkStepUp } = useAuth();
-  const location = useLocation();
-  const sensitive = SENSITIVE_PATHS.some((p) => location.pathname.startsWith(p));
-  // Tie the result to the history entry that produced it. Otherwise navigating
-  // from a safe page to /orders renders one frame of orders before the check
-  // runs, and returning to the same pathname could reuse a stale result.
-  const [checkedKey, setCheckedKey] = useState<string | null>(null);
-  const [needsStepUp, setNeedsStepUp] = useState(false);
-
-  useEffect(() => {
-    if (!sensitive) {
-      setCheckedKey(null);
-      setNeedsStepUp(false);
-      return;
-    }
-    let alive = true;
-    setNeedsStepUp(false);
-    checkStepUp().then((reason) => {
-      if (!alive) return;
-      setNeedsStepUp(!!reason);
-      setCheckedKey(location.key);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [sensitive, location.key, location.pathname, checkStepUp]);
-
-  if (sensitive && checkedKey !== location.key) {
-    return <RestoringSession label="Checking whether this action needs a fresh sign-in…" />;
-  }
-  if (needsStepUp) {
-    return <Navigate to="/login/step-up" replace state={{ from: location.pathname }} />;
   }
   return <Outlet />;
 }

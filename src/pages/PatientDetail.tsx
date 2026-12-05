@@ -77,13 +77,6 @@ export default function PatientDetail() {
               <ArrowLeft className="h-4 w-4" /> Back
             </Link>
             <ShareActions patientId={p.id} patientName={`${p.firstName} ${p.lastName}`} />
-            <Link
-              to="/orders"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-700"
-              data-testid="chart-new-order"
-            >
-              <ClipboardList className="h-4 w-4" /> New Order
-            </Link>
           </>
         }
       />

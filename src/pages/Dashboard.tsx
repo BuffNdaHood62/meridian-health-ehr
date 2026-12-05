@@ -7,7 +7,7 @@ import { Card, CardHeader } from "../components/ui/Card";
 import { ErrorNote } from "../components/ui/ErrorNote";
 import { ConsentSection } from "../components/ConsentSection";
 import { WwwLogo } from "../components/ui/WwwLogo";
-import { loadPatients, loadOrders, useAsync } from "../data/api";
+import { loadPatients, useAsync } from "../data/api";
 import type { Patient, MedicalReviewEntry, ClinicalConsent } from "../types";
 import { addMedicalReview } from "../utils/medicalReviews";
 import { registerReviewAsVisit } from "../utils/wwwRecords";
@@ -153,10 +153,6 @@ function MedicalReviewSlot({ patients, onSaved }: { patients: Patient[]; onSaved
 
   const valid = clientName.trim() !== "" && diagnosis.trim() !== "" && events.trim() !== "" && isConsentComplete(consent);
 
-  // Show the matched client's active orders alongside the review (spec §1).
-  const matched = patients.find((p) => `${p.firstName} ${p.lastName}` === clientName.trim());
-  const { data: clientOrders } = useAsync(() => loadOrders(matched?.id ?? ""), [matched?.id]);
-  const activeOrders = (clientOrders ?? []).filter((o) => o.status !== "Cancelled");
 
   const submit = () => {
     if (!valid) return;
@@ -195,23 +191,6 @@ function MedicalReviewSlot({ patients, onSaved }: { patients: Patient[]; onSaved
         </datalist>
         <input value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} placeholder="Diagnosis *" data-testid="mr-diagnosis" className={inputCls} />
         <textarea value={events} onChange={(e) => setEvents(e.target.value)} placeholder="History of events *" rows={2} className={inputCls} />
-        {matched && (
-          <div className="rounded-xl border border-slate-200 p-3">
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500">Active orders — {matched.firstName} {matched.lastName}</p>
-            {activeOrders.length === 0 ? (
-              <p className="text-xs text-slate-500">No orders on record for this client.</p>
-            ) : (
-              <ul className="space-y-1">
-                {activeOrders.map((o) => (
-                  <li key={o.id} className="flex items-center justify-between gap-2 text-xs text-slate-700">
-                    <span>{o.name} <span className="text-slate-400">({o.type})</span></span>
-                    <span className="font-medium text-slate-500">{o.status}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
         <fieldset className="rounded-xl border border-slate-200 p-3">
           <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Vital signs</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

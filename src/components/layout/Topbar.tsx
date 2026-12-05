@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Menu, Search, Command, Plus } from "lucide-react";
+import { Bell, Menu, Search, Command } from "lucide-react";
 import { loadPatients, loadAlerts, useAsync } from "../../data/api";
 import { Avatar } from "../ui/Avatar";
 import { AcuityBadge } from "../ui/Badge";
@@ -125,14 +125,6 @@ export function Topbar({ onMenuClick }: { onMenuClick: () => void }) {
       </div>
 
       <div className="ml-auto flex items-center gap-1.5">
-        <button
-          onClick={() => navigate("/orders")}
-          className="hidden items-center gap-1.5 rounded-xl bg-brand-600 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition-colors hover:bg-brand-700 sm:inline-flex"
-          data-testid="new-order-button"
-        >
-          <Plus className="h-4 w-4" /> New Order
-        </button>
-
         {/* Notifications */}
         <div ref={bellRef} className="relative">
           <button

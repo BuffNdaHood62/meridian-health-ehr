@@ -24,8 +24,8 @@ export const USERS: WWWUser[] = [
 
 /** Which nav destinations each role may see (RFD §2.2 access levels) */
 export const ROLE_ROUTES: Record<Role, string[]> = {
-  doctor: ["/", "/patients", "/orders", "/labs", "/history", "/beneficiary-records", "/messages", "/settings"],
-  nurse: ["/", "/patients", "/orders", "/labs", "/history", "/beneficiary-records", "/messages", "/settings"],
+  doctor: ["/", "/patients", "/labs", "/history", "/beneficiary-records", "/messages", "/settings"],
+  nurse: ["/", "/patients", "/labs", "/history", "/beneficiary-records", "/messages", "/settings"],
   reception: ["/", "/patients", "/beneficiary-records", "/messages", "/settings"],
   admin: ["/", "/beneficiary-records", "/messages", "/settings"],
   lab: ["/", "/labs", "/beneficiary-records", "/messages", "/settings"],

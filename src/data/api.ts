@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { supabase, isSupabaseConfigured, requireBackend } from "../lib/supabase";
 import { DEMO_DATA_ALLOWED } from "../env";
-import { patients as mockPatients, messages as mockMessages, orders as mockOrders, alerts as mockAlerts, appointments as mockAppointments } from "./mockData";
-import type { Patient, Message, OrderItem, Alert, Appointment } from "../types";
+import { patients as mockPatients, messages as mockMessages, alerts as mockAlerts, appointments as mockAppointments } from "./mockData";
+import type { Patient, Message, Alert, Appointment } from "../types";
 
 // ============================================================================
 // Async data layer. Returns the EXISTING domain types so page render code is
@@ -200,43 +200,6 @@ export async function sendMessage(msg: Message): Promise<string> {
     sent: true,
   });
   return error?.message ?? "";
-}
-
-export async function loadOrders(patientId: string): Promise<OrderItem[]> {
-  if (!patientId) return [];
-  if (demoFallback("loadOrders")) return mockOrders.filter((o) => o.patientId === patientId);
-  const { data, error } = await supabase.from("orders").select("*").eq("patient_id", patientId);
-  ensure(error, "Failed to load orders");
-  return (data ?? []).map((o) => ({
-    id: o.id,
-    patientId: o.patient_id,
-    type: o.type,
-    name: o.name,
-    detail: o.detail ?? "",
-    priority: o.priority ?? "Routine",
-    status: o.status ?? "Pending",
-    ordered: o.ordered_at ?? "",
-    orderedBy: o.ordered_by ?? "",
-    administered: o.administered ?? "Pending",
-    recipientName: o.recipient_name ?? undefined,
-  })) as OrderItem[];
-}
-
-export async function saveOrder(order: OrderItem): Promise<void> {
-  if (demoFallback("saveOrder")) return; // demo: in-memory only
-  const { error } = await supabase.from("orders").insert({
-    id: order.id,
-    patient_id: order.patientId,
-    type: order.type,
-    name: order.name,
-    detail: order.detail,
-    priority: order.priority,
-    status: order.status,
-    ordered_at: order.ordered,
-    ordered_by: (await supabase.auth.getUser()).data.user?.id ?? null,
-    administered: order.administered ?? "Pending",
-  });
-  ensure(error, "Failed to save order");
 }
 
 export async function loadAlerts(): Promise<Alert[]> {

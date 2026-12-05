@@ -9,7 +9,7 @@
 - Nothing outside `src/` may import `mockData`; `src/utils/**` may not import it at all (ESLint boundary in `eslint.config.js`) — pure logic receives its data from the caller.
 
 ## Local Contracts
-- `mockData.ts` — invented patients, orders, messages, alerts, appointments, WWW entries. Every name/MRN/lab value is fictional. **Never put real PHI here**, including in a branch or a test fixture; that rule outvants any convenience argument.
+- `mockData.ts` — invented patients, messages, alerts, appointments, WWW entries. Every name/MRN/lab value is fictional. **Never put real PHI here**, including in a branch or a test fixture; that rule outvants any convenience argument.
 - `api.ts` — every `return mock…` branch must be guarded by `demoFallback(context)`:
   ```ts
   function demoFallback(context: string): boolean {

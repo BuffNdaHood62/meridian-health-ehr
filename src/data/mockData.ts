@@ -2,7 +2,6 @@ import type {
   Patient,
   Appointment,
   Message,
-  OrderItem,
   Alert,
   VitalReading,
 } from "../types";
@@ -494,20 +493,6 @@ export const messages: Message[] = [
   { id: "msg4", from: "Pharmacy", fromRole: "Clinical Pharmacist", subject: "Drug interaction alert — A. Bennett", preview: "Metformin + contrast hold recommendation...", body: "Reminder: Aisha Bennett is on metformin. If any iodinated contrast imaging is planned, metformin should be held 48h prior and renal function rechecked. No contrast currently scheduled.", time: "2026-01-09T09:30", read: true, priority: "Normal", category: "Patient" },
   { id: "msg5", from: "IT — System", fromRole: "Administrator", subject: "Scheduled maintenance — EHR downtime", preview: "Brief read-only mode Sunday 02:00-04:00...", body: "A planned EHR maintenance window will place the system in read-only mode this Sunday from 02:00 to 04:00. Downtime forms will be available on the intranet.", time: "2026-01-08T08:00", read: true, priority: "Normal", category: "System" },
   { id: "msg6", from: "Dr. Alan Frye", fromRole: "Hospitalist", subject: "E. Whitfield — goals of care", preview: "Family meeting at 10:00, son requesting to discuss...", body: "Family meeting for Eleanor Whitfield set for 10:00. Her son Thomas wants to discuss escalation limits given the stroke and her DNI status. I'll join you.", time: "2026-01-09T16:45", read: false, priority: "High", category: "Patient" },
-];
-
-// ============================================================================
-// Orders (CPOE) — active + recent
-// ============================================================================
-export const orders: OrderItem[] = [
-  { id: "o1", patientId: "P-1001", type: "Medication", name: "Vancomycin 1g IV Q12H", detail: "Trough level before 4th dose", priority: "STAT", status: "Active", ordered: "2026-01-08T14:20", orderedBy: "Dr. Sarah Chen" },
-  { id: "o2", patientId: "P-1001", type: "Laboratory", name: "Blood Cultures x2", detail: "Aerobic & anaerobic, peripheral", priority: "STAT", status: "Completed", ordered: "2026-01-08T14:25", orderedBy: "Dr. Sarah Chen" },
-  { id: "o3", patientId: "P-1001", type: "Imaging", name: "Chest X-Ray (Portable)", detail: "PA/AP, ICU", priority: "Routine", status: "Completed", ordered: "2026-01-08T14:30", orderedBy: "Dr. Sarah Chen" },
-  { id: "o4", patientId: "P-1001", type: "Laboratory", name: "CBC w/ Differential", detail: "AM draw", priority: "Routine", status: "Completed", ordered: "2026-01-10T06:00", orderedBy: "Dr. Sarah Chen" },
-  { id: "o5", patientId: "P-1004", type: "Medication", name: "Insulin Drip (DKA protocol)", detail: "0.1 units/kg/hr, titrate", priority: "STAT", status: "Active", ordered: "2026-01-10T04:10", orderedBy: "Dr. Sarah Chen" },
-  { id: "o6", patientId: "P-1006", type: "Nursing", name: "Neuro Checks Q1H", detail: "GCS, pupils, extremity strength", priority: "Urgent", status: "Active", ordered: "2026-01-10T02:30", orderedBy: "Dr. Sarah Chen" },
-  { id: "o7", patientId: "P-1006", type: "Referral", name: "Physical Therapy Consult", detail: "Stroke rehab evaluation", priority: "Routine", status: "Pending", ordered: "2026-01-10T06:15", orderedBy: "Dr. Sarah Chen" },
-  { id: "o8", patientId: "P-1001", type: "Imaging", name: "CT Head w/o Contrast", detail: "Rule out hemorrhage", priority: "STAT", status: "Completed", ordered: "2026-01-10T02:20", orderedBy: "Dr. Sarah Chen" },
 ];
 
 // ============================================================================

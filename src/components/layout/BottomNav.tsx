@@ -1,6 +1,6 @@
 import { NavLink } from "react-router-dom";
 import {
-  LayoutDashboard, Users, History, CalendarDays, MessageSquare, ClipboardList,
+  LayoutDashboard, Users, History, CalendarDays, MessageSquare,
 } from "lucide-react";
 import { cn } from "../../utils/cn";
 
@@ -10,7 +10,6 @@ const tabs = [
   { to: "/history", icon: History, label: "History" },
   { to: "/beneficiary-records", icon: CalendarDays, label: "Records" },
   { to: "/messages", icon: MessageSquare, label: "Messages" },
-  { to: "/orders", icon: ClipboardList, label: "Orders" },
 ];
 
 // ponytail: scrollable mobile tab strip; primary navigation remains available on narrow screens.

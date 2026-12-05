@@ -4,6 +4,20 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-11-30 — Remove the Orders section
+
+Removed the WWW Orders page and route, sidebar/mobile navigation, role-route
+permissions, Topbar and patient-chart **New Order** actions, the Dashboard matched
+client Active Orders lookup, the shared `loadOrders`/`saveOrder` data functions,
+mock orders, `OrderItem`/`OrderType` types, and the Orders-only CDS engine. Also
+removed the route step-up gate and `LoginStepUp` screen because no sensitive client
+route remains; the identity state machine and database step-up rule were preserved.
+
+The applied `orders` table, historical migrations and audit history were not
+deleted. They are now unreachable from the application, so a future order feature
+would need a deliberate product decision and a new client/server contract rather
+than restoring this screen implicitly.
+
 ## 2026-11-30 — Remove hospital-style dashboard metrics and scheduling
 
 Removed the WWW Clients, WWW Admitted Clients, WWW Priority Clients and WWW

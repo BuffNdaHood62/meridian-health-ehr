@@ -5,7 +5,7 @@ import { useDoctorCode, hasDoctorCode } from "../../auth-doctor";
 import { useAuth } from "../../auth";
 import { PasswordInput } from "./PasswordInput";
 
-// Shared doctor-code unlock screen (extracted from Orders, RFD §5). `pageKey`
+// Shared doctor-code unlock screen (RFD §5). `pageKey`
 // is the per-page unlock slot; `page` names the gated screen in copy and test ids.
 export function CodeGate({ pageKey, page, testId }: { pageKey: string; page: string; testId: string }) {
   const { currentUser } = useAuth();
@@ -32,8 +32,7 @@ export function CodeGate({ pageKey, page, testId }: { pageKey: string; page: str
     );
   }
 
-  // ponytail: re-evaluate after unlock so the route-level step-up gate
-  // (RouteAuthenticationGate) re-evaluates on next render/navigation.
+  // ponytail: re-evaluate after unlock on the next render/navigation.
   const recheck = () => {
     try { sessionStorage.setItem("www-stepup-recheck", String(Date.now())); } catch { /* ignore */ }
   };

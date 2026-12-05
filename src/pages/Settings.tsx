@@ -54,7 +54,7 @@ export default function Settings() {
     const log = listAudit();
     const at = (a: AuditEntry["action"]) => log.filter((e) => e.action === a).length;
     const oldest = log.length ? formatDateTime(log[log.length - 1].at) : "";
-    return { total: log.length, reads: at("read"), signs: at("sign"), exports: at("export"), oldest };
+    return { total: log.length, reads: at("read"), exports: at("export"), oldest };
   }, []);
   const [chartTab, setChartTab] = useState<string>(() => {
     const stored = getDefaultChartTab();
@@ -331,7 +331,7 @@ export default function Settings() {
                   <p className="text-xs text-slate-500">
                     {mode === "demo"
                       ? "Demo mode stores accounts in this browser only, so this changes the local record — it is not a server credential."
-                      : "Changing your password signs the session back in with the password alone, so a sensitive route will ask for your authenticator code again."}
+                      : "Changing your password signs the session back in with the password alone."}
                   </p>
                   <button
                     type="submit"
@@ -418,14 +418,13 @@ export default function Settings() {
               <p className="mt-2 text-xs text-brand-100">
                 {DEMO_MODE
                   ? "Demo mode: events are recorded in this browser only (most recent 500) and are not a compliance audit trail."
-                  : "Chart views, orders and record disclosures are recorded to the audit log."}
+                  : "Chart views and record disclosures are recorded to the audit log."}
               </p>
             </div>
             <div className="space-y-2 p-5">
               {[
                 { label: "Events recorded", value: String(auditStats.total) },
                 { label: "Records viewed", value: String(auditStats.reads) },
-                { label: "Orders signed", value: String(auditStats.signs) },
                 { label: "Records disclosed", value: String(auditStats.exports) },
                 { label: "Oldest entry", value: auditStats.oldest || "None yet" },
               ].map((r) => (

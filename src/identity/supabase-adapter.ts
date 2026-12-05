@@ -17,8 +17,8 @@ import type { Role, WWWUser } from "../users";
 //
 // Trust boundaries:
 // - The client decides which screen to show; the server enforces access. RLS
-//   helpers in 0008 fail closed for unverified/revoked profiles, and order
-//   writes require a recent AAL2 `amr` entry.
+//   helpers in 0008 fail closed for unverified/revoked profiles, and any
+//   protected server write can require a recent AAL2 `amr` entry.
 // - An inactive or revoked profile is signed out immediately so this browser
 //   never holds a token that predates the gate (0008 also neuters it server-side).
 // ============================================================================

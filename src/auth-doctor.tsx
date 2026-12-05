@@ -4,17 +4,17 @@ import { appendAudit } from "./utils/audit";
 
 // ============================================================================
 // Doctor-code gate (RFD §5) — per-page, session-scoped unlock for sensitive
-// screens (Orders, Lab Results, Medical History). Unlocking one page does NOT
+// screens (Lab Results, Medical History). Unlocking one page does NOT
 // open the others (spec 2026-09-28: "the lab results page is not encrypted").
 // ponytail: code hash stored in localStorage; server-side auth replaces this
 // in production. 5 wrong attempts → 15-minute lockout, per RFD AC-7.
 // Idle auto-lock (15m) intentionally removed — sessions stay open until the
-// user signs out; re-auth for Orders is handled at the route level instead.
+// user signs out.
 // ============================================================================
 
 const CODE_HASH_KEY = "www-doctor-code-hash";
 const UNLOCK_KEY = "www-page-unlocks"; // { sessionId, pages[] } — unlocks are per signed-in session
-const LOCK_KEY = "www-orders-lockout";
+const LOCK_KEY = "www-orders-lockout"; // legacy key name retained so an active lockout survives this rename
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
 
@@ -70,9 +70,7 @@ export function DoctorCodeProvider({ children }: { children: ReactNode }) {
   );
   const [attempts, setAttempts] = useState(0);
 
-  // ponytail: no idle re-lock. Orders re-auth is enforced by
-  // RouteAuthenticationGate (route-level step-up), not a timer here.
-
+  // ponytail: no idle re-lock; unlocks last until sign-out.
   const setCode = useCallback(async (code: string, page: string) => {
     if (code.length < 8) return false;
     const hash = await sha256Hex(code);
