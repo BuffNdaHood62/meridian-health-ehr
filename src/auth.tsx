@@ -327,7 +327,9 @@ export function RequireAuth() {
       />
     );
   }
-  if (!canAccess(currentUser.role, location.pathname)) {
+  const isLegacyRedirect =
+    location.pathname.startsWith("/patients") || location.pathname === "/beneficiary-records";
+  if (!isLegacyRedirect && !canAccess(currentUser.role, location.pathname)) {
     // ponytail: this renders outside AppLayout, so there is no sidebar to escape
     // through — without these actions a denied user is stranded on a dead-end
     // page. "Go back" returns through history; "dashboard" is the always-safe

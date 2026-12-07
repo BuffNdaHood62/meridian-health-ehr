@@ -304,6 +304,58 @@ export interface HealthMeasurementInput {
   heartRate: number | null;
 }
 
+export type ClinicalVisitSource = "www_registry" | "medical_review" | "supabase_patient" | "manual";
+
+export interface ClinicalVisitVitals {
+  tempC: number | null;
+  spo2Pct: number | null;
+  bpSys: number | null;
+  bpDia: number | null;
+  pulseBpm: number | null;
+  respRate: number | null;
+  weightKg: number | null;
+  heightCm: number | null;
+}
+
+export interface ClinicalVisit {
+  id: string;
+  membershipId: string | null;
+  beneficiaryId: string;
+  source: ClinicalVisitSource;
+  sourceId: string | null;
+  visitAt: string;
+  facility: string | null;
+  ageBand: string | null;
+  status: string | null;
+  complaints: string | null;
+  allergies: string | null;
+  diagnosis: string | null;
+  vitals: ClinicalVisitVitals;
+  demographics: Record<string, unknown>;
+  consent: ClinicalConsent | null;
+  payload: Record<string, unknown>;
+  recordedBy: string | null;
+  recordedByName: string | null;
+  createdAt: string;
+}
+
+export interface ClinicalVisitInput {
+  membershipId: string;
+  visitAt: string;
+  facility: string | null;
+  ageBand: string | null;
+  status: string | null;
+  complaints: string | null;
+  allergies: string | null;
+  diagnosis: string | null;
+  vitals: ClinicalVisitVitals;
+  demographics: Record<string, unknown>;
+  consent: ClinicalConsent | null;
+  source: ClinicalVisitSource;
+  sourceId: string | null;
+  payload: Record<string, unknown>;
+}
+
 export interface RecordAccessUser {
   userId: string;
   fullName: string;

@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addRecordBeneficiary,
+  addRecordVisit,
   listRecordBeneficiaries,
   listRecordFolders,
   listRecordMonths,
+  listRecordVisits,
   unlockRecordFolder,
 } from "./beneficiaryRecords";
 
@@ -105,6 +107,82 @@ describe("beneficiary records data client", () => {
       p_full_name: "Community Care Probe",
       p_registration_number: "CARE-001",
     });
+  });
+
+  it("maps clinical visit rows nested under a beneficiary membership", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: [{
+        id: "visit-1",
+        membership_id: "membership-1",
+        beneficiary_id: "beneficiary-1",
+        source: "www_registry",
+        source_id: "w-001-12",
+        visit_at: "2026-09-12T09:00:00Z",
+        facility: "WWW Clinic Uyo",
+        age_band: "Above 20 years",
+        status: "Admitted",
+        complaints: "Recurring headaches",
+        allergies: "Mild reaction to NSAIDs",
+        diagnosis: "Migraine",
+        vitals: { tempC: 37.1, spo2Pct: 97, bpSys: 148, bpDia: 92, pulseBpm: 88, respRate: 18, weightKg: 78.4, heightCm: 175 },
+        demographics: { address: "1 Clinic Road" },
+        consent: null,
+        payload: { wwwNumber: "001" },
+        recorded_by: "user-1",
+        recorded_by_name: "Nurse Patel",
+        created_at: "2026-09-12T09:05:00Z",
+      }],
+      error: null,
+    });
+
+    const rows = await listRecordVisits("folder-1", "membership-1");
+    expect(rows[0]).toMatchObject({
+      id: "visit-1",
+      membershipId: "membership-1",
+      beneficiaryId: "beneficiary-1",
+      source: "www_registry",
+      sourceId: "w-001-12",
+      facility: "WWW Clinic Uyo",
+      vitals: { bpSys: 148, pulseBpm: 88 },
+      recordedByName: "Nurse Patel",
+    });
+    expect(mocks.rpc).toHaveBeenCalledWith("list_record_visits", {
+      p_folder_id: "folder-1",
+      p_membership_id: "membership-1",
+    });
+  });
+
+  it("sends visit payloads to the clinical visits RPC", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: { ok: true, id: "visit-2", inserted: true },
+      error: null,
+    });
+
+    await expect(addRecordVisit({
+      folderId: "folder-1",
+      visit: {
+        membershipId: "membership-1",
+        visitAt: "2026-11-30T09:00:00Z",
+        facility: "WWW Clinic Uyo",
+        ageBand: null,
+        status: null,
+        complaints: "Headache",
+        allergies: null,
+        diagnosis: null,
+        vitals: { tempC: 36.8, spo2Pct: 98, bpSys: 110, bpDia: 70, pulseBpm: 72, respRate: 16, weightKg: 70, heightCm: 170 },
+        demographics: {},
+        consent: null,
+        source: "manual",
+        sourceId: null,
+        payload: {},
+      },
+    })).resolves.toEqual({ id: "visit-2", inserted: true });
+    expect(mocks.rpc).toHaveBeenCalledWith("add_record_visit", expect.objectContaining({
+      p_folder_id: "folder-1",
+      p_membership_id: "membership-1",
+      p_source: "manual",
+      p_source_id: null,
+    }));
   });
 
   it("returns structured unlock failures for rate-limit messaging", async () => {

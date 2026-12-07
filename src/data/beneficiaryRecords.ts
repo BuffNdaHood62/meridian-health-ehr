@@ -1,6 +1,8 @@
 import { requireSupabase } from "../lib/supabase";
 import type {
   Beneficiary,
+  ClinicalVisit,
+  ClinicalVisitInput,
   HealthMeasurement,
   HealthMeasurementInput,
   RecordAccess,
@@ -265,6 +267,75 @@ export async function updateHealthMeasurement(input: {
     p_spo2: input.measurement.spo2,
     p_heart_rate: input.measurement.heartRate,
   });
+}
+
+export async function listRecordVisits(folderId: string, membershipId: string): Promise<ClinicalVisit[]> {
+  const rows = await rpc<Array<{
+    id: string;
+    membership_id: string | null;
+    beneficiary_id: string;
+    source: ClinicalVisit["source"];
+    source_id: string | null;
+    visit_at: string;
+    facility: string | null;
+    age_band: string | null;
+    status: string | null;
+    complaints: string | null;
+    allergies: string | null;
+    diagnosis: string | null;
+    vitals: ClinicalVisit["vitals"];
+    demographics: Record<string, unknown>;
+    consent: ClinicalVisit["consent"];
+    payload: Record<string, unknown>;
+    recorded_by: string | null;
+    recorded_by_name: string | null;
+    created_at: string;
+  }>>("list_record_visits", { p_folder_id: folderId, p_membership_id: membershipId });
+  return rows.map((row) => ({
+    id: row.id,
+    membershipId: row.membership_id,
+    beneficiaryId: row.beneficiary_id,
+    source: row.source,
+    sourceId: row.source_id,
+    visitAt: row.visit_at,
+    facility: row.facility,
+    ageBand: row.age_band,
+    status: row.status,
+    complaints: row.complaints,
+    allergies: row.allergies,
+    diagnosis: row.diagnosis,
+    vitals: row.vitals,
+    demographics: row.demographics,
+    consent: row.consent,
+    payload: row.payload,
+    recordedBy: row.recorded_by,
+    recordedByName: row.recorded_by_name,
+    createdAt: row.created_at,
+  }));
+}
+
+export async function addRecordVisit(input: {
+  folderId: string;
+  visit: ClinicalVisitInput;
+}): Promise<{ id: string; inserted: boolean }> {
+  const row = await rpc<{ ok: boolean; id: string; inserted: boolean }>("add_record_visit", {
+    p_folder_id: input.folderId,
+    p_membership_id: input.visit.membershipId,
+    p_visit_at: input.visit.visitAt,
+    p_facility: input.visit.facility,
+    p_age_band: input.visit.ageBand,
+    p_status: input.visit.status,
+    p_complaints: input.visit.complaints,
+    p_allergies: input.visit.allergies,
+    p_diagnosis: input.visit.diagnosis,
+    p_vitals: input.visit.vitals,
+    p_demographics: input.visit.demographics,
+    p_consent: input.visit.consent,
+    p_source: input.visit.source,
+    p_source_id: input.visit.sourceId,
+    p_payload: input.visit.payload,
+  });
+  return { id: row.id, inserted: row.inserted };
 }
 
 export async function listRecordAccessUsers(): Promise<RecordAccessUser[]> {

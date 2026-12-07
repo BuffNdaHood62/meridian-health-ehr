@@ -4,6 +4,27 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-12-07 — Unify Clients into the folder-based records module
+
+Merged the standalone Clients/Patients surfaces into the folder-based records
+module at `/clients`: month → folder (security boundary) → client → clinical
+visits and measurements. The Beneficiary Records RPCs, entitlements, folder
+passwords, unlock sessions, and audit logs remain authoritative. Legacy
+`/patients`, `/patients/:id`, and `/beneficiary-records` links redirect to
+`/clients`; the standalone Patients and PatientDetail pages were retired, while
+Medical History, Lab Results, Topbar search, and Dashboard Medical Review remain
+and now link into the unified module.
+
+Added forward migration `20261207204634_unify_clients_clinical_visits.sql`
+(applied to the live project on 2026-12-07; rolled-back harness verified staff
+create/dedupe, viewer read-only, and outsider denial): a private `clinical_visits`
+table linked to beneficiaries/memberships plus `list_record_visits` and
+`add_record_visit` RPCs. `add_record_visit` enforces the same manage entitlement
+and folder-unlock checks as measurements, validates the membership, and dedupes
+imports by `(org_id, source, source_id)`. The unified UI can import browser-local
+WWW registry visits into a selected folder; in demo mode it renders those local
+visits grouped by month, facility, and client read-only.
+
 ## 2026-11-30 — Make the sidebar an overlay drawer
 
 The sidebar now uses one closed-by-default overlay state at every breakpoint.
@@ -31,6 +52,9 @@ than restoring this screen implicitly.
 Removed the WWW Clients, WWW Admitted Clients, WWW Priority Clients and WWW
 Scheduled Appointments KPI cards, along with their admission/acuity counts, mock
 department-bed total and scheduled-appointment count. Also removed the Dashboard
+header client-count badge (its `clientCount` derivation and `Users` icon); the
+Dashboard still loads patients for Medical Review autocomplete and error display.
+Also removed the Dashboard
 `AppointmentSlot` booking/cancellation form and its local appointment state from
 the active dashboard path; the underlying `src/utils/appointments.ts` store remains
 for any existing callers/data. The dashboard now has no KPI-card row, matching

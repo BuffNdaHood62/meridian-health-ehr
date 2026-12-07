@@ -8,13 +8,11 @@ import LoginMfa from "./pages/LoginMfa";
 import Signup from "./pages/Signup";
 import DemoPicker from "./pages/DemoPicker";
 import Dashboard from "./pages/Dashboard";
-import Patients from "./pages/Patients";
-import PatientDetail from "./pages/PatientDetail";
+import Clients from "./pages/Clients";
 import LabResults from "./pages/LabResults";
 import MedicalHistory from "./pages/MedicalHistory";
 import Messages from "./pages/Messages";
 import Settings from "./pages/Settings";
-import BeneficiaryRecords from "./pages/BeneficiaryRecords";
 import ShareView from "./pages/ShareView";
 
 // Scrolls to top on route change for a clean page transition
@@ -44,11 +42,12 @@ export default function App() {
           <Route element={<RequireAuth />}>
             <Route element={<AppLayout />}>
               <Route index element={<Dashboard />} />
-              <Route path="patients" element={<Patients />} />
-              <Route path="patients/:id" element={<PatientDetail />} />
+              <Route path="clients" element={<Clients />} />
+              <Route path="patients" element={<Navigate to="/clients" replace />} />
+              <Route path="patients/:id" element={<Navigate to="/clients" replace />} />
               <Route path="labs" element={<LabResults />} />
               <Route path="history" element={<MedicalHistory />} />
-              <Route path="beneficiary-records" element={<BeneficiaryRecords />} />
+              <Route path="beneficiary-records" element={<Navigate to="/clients" replace />} />
               <Route path="messages" element={<Messages />} />
               <Route path="settings" element={<Settings />} />
             </Route>

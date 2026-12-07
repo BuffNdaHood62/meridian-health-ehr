@@ -169,7 +169,7 @@ function MedicalHistoryInner() {
                             <Avatar initials={e.initials} color={e.avatarColor} size="sm" />
                             <div>
                             {e.patientId ? (
-                              <Link to={`/patients/${e.patientId}`} className="text-sm font-semibold text-slate-900 hover:text-brand-700">
+                              <Link to="/clients" className="text-sm font-semibold text-slate-900 hover:text-brand-700">
                                 {e.title}
                               </Link>
                             ) : (

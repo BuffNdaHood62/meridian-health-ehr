@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  Users, Stethoscope, UserRound,
+  Stethoscope, UserRound,
 } from "lucide-react";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Card, CardHeader } from "../components/ui/Card";
@@ -196,10 +196,10 @@ function MedicalReviewSlot({ patients, onSaved }: { patients: Patient[]; onSaved
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <VitalInput label="Temp °C" value={temp} onChange={setTemp} min={30} max={45} step="0.1" />
             <VitalInput label="SpO₂ %" value={spo2} onChange={setSpo2} min={50} max={100} />
-            <VitalInput label="BP sys" value={bpSys} onChange={setBpSys} min={60} max={260} />
-            <VitalInput label="BP dia" value={bpDia} onChange={setBpDia} min={30} max={180} />
-            <VitalInput label="Pulse" value={pulse} onChange={setPulse} min={30} max={250} />
-            <VitalInput label="Resp" value={resp} onChange={setResp} min={6} max={60} />
+            <VitalInput label="BP sys (mmHg)" value={bpSys} onChange={setBpSys} min={60} max={260} />
+            <VitalInput label="BP dia (mmHg)" value={bpDia} onChange={setBpDia} min={30} max={180} />
+            <VitalInput label="Pulse (bpm)" value={pulse} onChange={setPulse} min={30} max={250} />
+            <VitalInput label="Resp (cycles/min)" value={resp} onChange={setResp} min={6} max={60} />
             <VitalInput label="Height cm" value={height} onChange={setHeight} min={20} max={260} step="0.1" />
             <VitalInput label="Weight kg" value={weight} onChange={setWeight} min={0.3} max={400} step="0.1" />
           </div>
@@ -248,7 +248,6 @@ function VitalInput({
 
 export default function Dashboard() {
   const { data: patients, error: patientsError } = useAsync(loadPatients, []);
-  const clientCount = patients?.length ?? 0;
 
   const hour = new Date().getHours();
   const dayPart = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
@@ -277,12 +276,6 @@ export default function Dashboard() {
           </span>
         }
         subtitle={`Good ${dayPart}, Doctor — clinical overview for ${todayLabel}.`}
-        actions={
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
-            <Users className="h-4 w-4 text-brand-600" />
-            <span className="text-sm font-medium text-slate-700">{clientCount} WWW clients</span>
-          </div>
-        }
       />
 
       {/* Intake slots */}

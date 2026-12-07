@@ -173,7 +173,7 @@ function LabResultsInner() {
               {filtered.map((l) => (
                 <tr key={`${l.patientId}-${l.labId}`} className={cn("hover:bg-slate-50", l.flag === "Critical" && "bg-rose-50/30")}>
                   <td className="px-5 py-3.5">
-                    <Link to={`/patients/${l.patientId}`} className="flex items-center gap-3">
+                    <Link to="/clients" className="flex items-center gap-3">
                       <Avatar initials={l.initials} color={l.avatarColor} size="sm" />
                       <div>
                         <p className="font-semibold text-slate-900 hover:text-brand-700">{l.patientName}</p>

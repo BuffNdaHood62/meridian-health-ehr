@@ -103,7 +103,7 @@ export function Topbar({ onMenuClick, sidebarOpen }: { onMenuClick: () => void; 
               <button
                 key={p.id}
                 onClick={() => {
-                  navigate(`/patients/${p.id}`);
+                  navigate("/clients");
                   setOpen(false);
                   setQuery("");
                 }}
@@ -163,7 +163,7 @@ export function Topbar({ onMenuClick, sidebarOpen }: { onMenuClick: () => void; 
                   <button
                     key={n.id}
                     onClick={() => {
-                      navigate(`/patients/${n.patientId}`);
+                      navigate("/clients");
                       setBellOpen(false);
                     }}
                     className="flex w-full items-start gap-3 border-b border-slate-50 px-4 py-3 text-left hover:bg-slate-50"

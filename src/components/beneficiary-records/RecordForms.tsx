@@ -4,8 +4,10 @@ import { Modal } from "../ui/Modal";
 import { PasswordInput } from "../ui/PasswordInput";
 import { ErrorNote } from "../ui/ErrorNote";
 import { listRecordAccessUsers, setRecordAccess } from "../../data/beneficiaryRecords";
+import { WWW_AGE_BANDS } from "../../types";
 import type {
   Beneficiary,
+  ClinicalVisitInput,
   HealthMeasurement,
   HealthMeasurementInput,
   RecordAccessLevel,
@@ -358,7 +360,7 @@ export function BeneficiaryFormModal({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={beneficiary ? "Edit beneficiary" : "Add beneficiary"}>
+    <Modal open={open} onClose={onClose} title={beneficiary ? "Edit client" : "Add client"}>
       <form onSubmit={submit} className="space-y-4 p-5">
         {error && <ErrorNote message={error} />}
         <label className="block">
@@ -388,7 +390,7 @@ export function BeneficiaryFormModal({
           data-testid="record-beneficiary-save"
           className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
         >
-          <UserPlus className="h-4 w-4" /> {busy ? "Saving…" : "Save beneficiary"}
+          <UserPlus className="h-4 w-4" /> {busy ? "Saving…" : "Save client"}
         </button>
       </form>
     </Modal>
@@ -509,6 +511,143 @@ export function MeasurementFormModal({
   );
 }
 
+export function VisitFormModal({
+  open,
+  onClose,
+  onSubmit,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (input: Omit<ClinicalVisitInput, "membershipId" | "source" | "sourceId" | "consent" | "demographics" | "payload">) => Promise<void>;
+}) {
+  const [visitAt, setVisitAt] = useState("");
+  const [facility, setFacility] = useState("");
+  const [ageBand, setAgeBand] = useState("");
+  const [complaints, setComplaints] = useState("");
+  const [diagnosis, setDiagnosis] = useState("");
+  const [allergies, setAllergies] = useState("");
+  const [temp, setTemp] = useState("");
+  const [spo2, setSpo2] = useState("");
+  const [bpSys, setBpSys] = useState("");
+  const [bpDia, setBpDia] = useState("");
+  const [pulse, setPulse] = useState("");
+  const [resp, setResp] = useState("");
+  const [weight, setWeight] = useState("");
+  const [height, setHeight] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!open) return;
+    setVisitAt(toLocalInput(new Date().toISOString()));
+    setFacility(""); setAgeBand(""); setComplaints(""); setDiagnosis(""); setAllergies("");
+    setTemp(""); setSpo2(""); setBpSys(""); setBpDia(""); setPulse(""); setResp(""); setWeight(""); setHeight("");
+    setError("");
+  }, [open]);
+
+  const valid = visitAt !== "" && (complaints.trim() !== "" || diagnosis.trim() !== "");
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setError("");
+    if ((bpSys === "") !== (bpDia === "")) {
+      setError("Enter both systolic and diastolic blood pressure.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await onSubmit({
+        visitAt: new Date(visitAt).toISOString(),
+        facility: facility.trim() || null,
+        ageBand: ageBand || null,
+        status: null,
+        complaints: complaints.trim() || null,
+        allergies: allergies.trim() || null,
+        diagnosis: diagnosis.trim() || null,
+        vitals: {
+          tempC: numberOrNull(temp),
+          spo2Pct: numberOrNull(spo2),
+          bpSys: numberOrNull(bpSys),
+          bpDia: numberOrNull(bpDia),
+          pulseBpm: numberOrNull(pulse),
+          respRate: numberOrNull(resp),
+          weightKg: numberOrNull(weight),
+          heightCm: numberOrNull(height),
+        },
+      });
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save the visit.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal open={open} onClose={onClose} title="Add clinical visit" size="lg">
+      <form onSubmit={submit} className="space-y-4 p-5">
+        {error && <ErrorNote message={error} />}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-slate-700">Visit date *</span>
+            <input type="datetime-local" value={visitAt} onChange={(e) => setVisitAt(e.target.value)} data-testid="record-visit-time" className={inputCls} required />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-slate-700">Facility</span>
+            <input value={facility} onChange={(e) => setFacility(e.target.value)} data-testid="record-visit-facility" className={inputCls} placeholder="Optional" />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-slate-700">Age band</span>
+            <select value={ageBand} onChange={(e) => setAgeBand(e.target.value)} data-testid="record-visit-age-band" className={inputCls}>
+              <option value="">Select…</option>
+              {WWW_AGE_BANDS.map((band) => <option key={band} value={band}>{band}</option>)}
+            </select>
+          </label>
+        </div>
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium text-slate-700">Complaints</span>
+          <textarea value={complaints} onChange={(e) => setComplaints(e.target.value)} data-testid="record-visit-complaints" className={inputCls} rows={3} />
+        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-slate-700">Diagnosis</span>
+            <input value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} data-testid="record-visit-diagnosis" className={inputCls} />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium text-slate-700">Allergies (subjective)</span>
+            <input value={allergies} onChange={(e) => setAllergies(e.target.value)} data-testid="record-visit-allergies" className={inputCls} />
+          </label>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {([
+            ["Temp (°C)", temp, setTemp, "record-visit-temp"],
+            ["SpO₂ (%)", spo2, setSpo2, "record-visit-spo2"],
+            ["BP sys (mmHg)", bpSys, setBpSys, "record-visit-bp-sys"],
+            ["BP dia (mmHg)", bpDia, setBpDia, "record-visit-bp-dia"],
+            ["Pulse (bpm)", pulse, setPulse, "record-visit-pulse"],
+            ["Resp (cycles/min)", resp, setResp, "record-visit-resp"],
+            ["Weight (kg)", weight, setWeight, "record-visit-weight"],
+            ["Height (cm)", height, setHeight, "record-visit-height"],
+          ] as const).map(([label, value, setValue, testId]) => (
+            <label key={testId} className="block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">{label}</span>
+              <input type="number" value={value} onChange={(e) => setValue(e.target.value)} data-testid={testId} className={inputCls} step="any" />
+            </label>
+          ))}
+        </div>
+        <button
+          type="submit"
+          disabled={busy || !valid}
+          data-testid="record-visit-save"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+        >
+          <Save className="h-4 w-4" /> {busy ? "Saving…" : "Save visit"}
+        </button>
+      </form>
+    </Modal>
+  );
+}
+
 export function ConfirmDeleteModal({
   open,
   onClose,
@@ -622,7 +761,7 @@ export function AccessManagerModal({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Beneficiary record access" description="Grant explicit access. Existing clinic roles do not automatically grant access to these records." size="xl">
+    <Modal open={open} onClose={onClose} title="Client record access" description="Grant explicit access. Existing clinic roles do not automatically grant access to these records." size="xl">
       <div className="space-y-4 p-5">
         {error && <ErrorNote message={error} />}
         {loading ? (

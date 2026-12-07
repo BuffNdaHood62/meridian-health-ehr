@@ -1,14 +1,13 @@
 import { NavLink } from "react-router-dom";
 import {
-  LayoutDashboard, Users, History, CalendarDays, MessageSquare,
+  LayoutDashboard, Users, History, MessageSquare,
 } from "lucide-react";
 import { cn } from "../../utils/cn";
 
 const tabs = [
   { to: "/", icon: LayoutDashboard, label: "Dash" },
-  { to: "/patients", icon: Users, label: "Clients" },
+  { to: "/clients", icon: Users, label: "Clients" },
   { to: "/history", icon: History, label: "History" },
-  { to: "/beneficiary-records", icon: CalendarDays, label: "Records" },
   { to: "/messages", icon: MessageSquare, label: "Messages" },
 ];
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, CalendarDays, ChevronRight, Clock, Folder, FolderLock, FolderOpen,
+  Activity, CalendarDays, ChevronRight, ClipboardList, Clock, Download, Folder, FolderLock, FolderOpen,
   HeartPulse, KeyRound, LockKeyhole, Pencil, Plus, Search, ShieldAlert,
   Trash2, UserPlus, Users, Weight, Droplets, Gauge,
 } from "lucide-react";
@@ -11,20 +11,22 @@ import { ErrorNote } from "../components/ui/ErrorNote";
 import { Modal } from "../components/ui/Modal";
 import {
   AccessManagerModal, ConfirmDeleteModal, FolderFormModal, FolderPasswordModal,
-  MeasurementFormModal, BeneficiaryFormModal, UnlockFolderModal,
+  MeasurementFormModal, BeneficiaryFormModal, UnlockFolderModal, VisitFormModal,
 } from "../components/beneficiary-records/RecordForms";
 import {
-  addHealthMeasurement, addRecordBeneficiary, closeRecordFolder, createRecordFolder,
+  addHealthMeasurement, addRecordBeneficiary, addRecordVisit, closeRecordFolder, createRecordFolder,
   createRecordMonth, deleteRecordFolder, getRecordAccess, listRecordAccessLogs,
   listRecordFolders, listHealthMeasurements, listRecordMonths, listRecordBeneficiaries,
-  monthLabel, removeRecordBeneficiary, renameRecordFolder, setRecordFolderPassword,
+  listRecordVisits, monthLabel, removeRecordBeneficiary, renameRecordFolder, setRecordFolderPassword,
   unlockRecordFolder, updateHealthMeasurement, updateRecordBeneficiary,
 } from "../data/beneficiaryRecords";
+import { isSupabaseConfigured } from "../lib/supabase";
 import type {
   RecordAccess, RecordAccessLog, RecordFolder, HealthMeasurement, RecordMonth,
-  Beneficiary,
+  Beneficiary, ClinicalVisit, ClinicalVisitInput, WwwVisitEntry,
 } from "../types";
 import { formatDateTime } from "../utils/format";
+import { ensureSeeded } from "../utils/wwwRecords";
 import { cn } from "../utils/cn";
 
 const MONTHS = [
@@ -92,7 +94,7 @@ function VitalCard({ label, value, unit, icon: Icon }: { label: string; value: s
   );
 }
 
-export default function BeneficiaryRecords() {
+export default function Clients() {
   const currentYear = new Date().getFullYear();
   const [access, setAccess] = useState<RecordAccess | null>(null);
   const [months, setMonths] = useState<RecordMonth[]>([]);
@@ -103,6 +105,8 @@ export default function BeneficiaryRecords() {
   const [beneficiaries, setBeneficiaries] = useState<Beneficiary[]>([]);
   const [selectedBeneficiary, setSelectedBeneficiary] = useState<Beneficiary | null>(null);
   const [measurements, setMeasurements] = useState<HealthMeasurement[]>([]);
+  const [visits, setVisits] = useState<ClinicalVisit[]>([]);
+  const [localEntries, setLocalEntries] = useState<WwwVisitEntry[]>([]);
   const [query, setQuery] = useState("");
   const [booting, setBooting] = useState(true);
   const [stageLoading, setStageLoading] = useState(false);
@@ -120,6 +124,8 @@ export default function BeneficiaryRecords() {
   const [editingBeneficiary, setEditingBeneficiary] = useState<Beneficiary | null>(null);
   const [deleteBeneficiary, setDeleteBeneficiary] = useState<Beneficiary | null>(null);
   const [measurementFormOpen, setMeasurementFormOpen] = useState(false);
+  const [visitFormOpen, setVisitFormOpen] = useState(false);
+  const [importingVisits, setImportingVisits] = useState(false);
   const [editingMeasurement, setEditingMeasurement] = useState<HealthMeasurement | null>(null);
   const [accessOpen, setAccessOpen] = useState(false);
   const [logsOpen, setLogsOpen] = useState(false);
@@ -157,7 +163,19 @@ export default function BeneficiaryRecords() {
     return rows;
   };
 
+  const refreshVisits = async (folderId: string, membershipId: string) => {
+    const rows = await listRecordVisits(folderId, membershipId);
+    setVisits(rows);
+    return rows;
+  };
+
   useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setAccess({ role: "viewer", canView: true, canManage: false, canManagePassword: false });
+      setLocalEntries(ensureSeeded());
+      setBooting(false);
+      return;
+    }
     let active = true;
     setBooting(true);
     setError("");
@@ -306,9 +324,13 @@ export default function BeneficiaryRecords() {
     if (!selectedFolder) return;
     setError("");
     setSelectedBeneficiary(beneficiary);
+    setVisits([]);
     setStageLoading(true);
     try {
-      await refreshMeasurements(selectedFolder.id, beneficiary.membershipId);
+      await Promise.all([
+        refreshMeasurements(selectedFolder.id, beneficiary.membershipId),
+        refreshVisits(selectedFolder.id, beneficiary.membershipId),
+      ]);
     } catch (err) {
       setError(messageOf(err));
     } finally {
@@ -375,6 +397,88 @@ export default function BeneficiaryRecords() {
     setNotice(editingMeasurement ? "Measurement updated." : "Measurement added. Previous readings were preserved.");
   };
 
+  const submitVisit = async (input: Omit<ClinicalVisitInput, "membershipId" | "source" | "sourceId" | "consent" | "demographics" | "payload">) => {
+    if (!selectedFolder || !selectedBeneficiary) return;
+    setError("");
+    await addRecordVisit({
+      folderId: selectedFolder.id,
+      visit: {
+        ...input,
+        membershipId: selectedBeneficiary.membershipId,
+        consent: null,
+        demographics: {},
+        source: "manual",
+        sourceId: null,
+        payload: {},
+      },
+    });
+    await refreshVisits(selectedFolder.id, selectedBeneficiary.membershipId);
+    setNotice("Visit added.");
+  };
+
+  const importWwwVisits = async () => {
+    if (!selectedFolder || importingVisits) return;
+    const entries = ensureSeeded();
+    if (!entries.length) {
+      setNotice("No WWW visits found in this browser to import.");
+      return;
+    }
+    setError("");
+    setImportingVisits(true);
+    let imported = 0;
+    let skipped = 0;
+    try {
+      for (const entry of entries) {
+        try {
+          const membership = await addRecordBeneficiary({
+            folderId: selectedFolder.id,
+            fullName: entry.clientName,
+            registrationNumber: entry.wwwNumber || undefined,
+          });
+          const demographics: Record<string, unknown> = {};
+          if (entry.address) demographics.address = entry.address;
+          if (entry.nextOfKin) demographics.nextOfKin = entry.nextOfKin;
+          if (entry.nextOfKinPhone) demographics.nextOfKinPhone = entry.nextOfKinPhone;
+          if (entry.motherName) demographics.motherName = entry.motherName;
+          if (entry.motherPhone) demographics.motherPhone = entry.motherPhone;
+          if (entry.fatherName) demographics.fatherName = entry.fatherName;
+          if (entry.fatherPhone) demographics.fatherPhone = entry.fatherPhone;
+          const result = await addRecordVisit({
+            folderId: selectedFolder.id,
+            visit: {
+              membershipId: membership.membershipId,
+              visitAt: entry.visitAt,
+              facility: entry.facility || null,
+              ageBand: entry.ageBand || null,
+              status: entry.status || null,
+              complaints: entry.complaints || null,
+              allergies: entry.allergies || null,
+              diagnosis: entry.diagnosis ?? null,
+              vitals: entry.vitals,
+              demographics,
+              consent: entry.consent ?? null,
+              source: "www_registry",
+              sourceId: entry.id,
+              payload: entry as unknown as Record<string, unknown>,
+            },
+          });
+          if (result.inserted) imported += 1;
+          else skipped += 1;
+        } catch {
+          skipped += 1;
+        }
+      }
+      await refreshBeneficiaries(selectedFolder.id);
+      if (selectedMonth) await refreshFolders(selectedMonth.id);
+      if (selectedBeneficiary) {
+        await refreshVisits(selectedFolder.id, selectedBeneficiary.membershipId);
+      }
+      setNotice(`WWW import complete: ${imported} visit${imported === 1 ? "" : "s"} imported, ${skipped} already present or skipped.`);
+    } finally {
+      setImportingVisits(false);
+    }
+  };
+
   const submitMonth = async () => {
     setError("");
     try {
@@ -398,17 +502,17 @@ export default function BeneficiaryRecords() {
     }
   };
 
-  if (booting) return <LoadingState label="Loading beneficiary record access…" />;
+  if (booting) return <LoadingState label="Loading clients…" />;
 
   if (!access?.canView) {
     return (
-      <div data-testid="beneficiary-records-page">
-        <PageHeader title="Beneficiary Records" subtitle="Monthly group folders and individual health measurements." />
-        {error && <ErrorNote message={error} testId="beneficiary-records-error" />}
+      <div data-testid="clients-page">
+        <PageHeader title="Clients" subtitle="Monthly group folders and individual health measurements." />
+        {error && <ErrorNote message={error} testId="clients-error" />}
         <EmptyState
           icon={ShieldAlert}
           title="Access has not been granted"
-          description="An administrator must grant you viewer or record-staff access to beneficiary records."
+          description="An administrator must grant you viewer or record-staff access to client records."
         />
       </div>
     );
@@ -420,23 +524,84 @@ export default function BeneficiaryRecords() {
   });
 
   const breadcrumbs = [
-    { label: "Beneficiary Records" },
+    { label: "Clients" },
     ...(selectedMonth ? [{ label: monthLabel(selectedMonth.year, selectedMonth.month) }] : []),
     ...(selectedFolder ? [{ label: selectedFolder.name }] : []),
     ...(selectedBeneficiary ? [{ label: selectedBeneficiary.fullName }] : []),
   ];
 
-  const title = selectedBeneficiary?.fullName ?? selectedFolder?.name ?? (selectedMonth ? monthLabel(selectedMonth.year, selectedMonth.month) : "Beneficiary Records");
+  const title = selectedBeneficiary?.fullName ?? selectedFolder?.name ?? (selectedMonth ? monthLabel(selectedMonth.year, selectedMonth.month) : "Clients");
   const subtitle = selectedBeneficiary
     ? `${selectedBeneficiary.registrationNumber || "No registration number"} · ${selectedBeneficiary.folderName}`
     : selectedFolder
-      ? `${selectedFolder.beneficiaryCount} beneficiary${selectedFolder.beneficiaryCount === 1 ? "" : "s"} · ${selectedMonth ? monthLabel(selectedMonth.year, selectedMonth.month) : ""}`
+      ? `${selectedFolder.beneficiaryCount} client${selectedFolder.beneficiaryCount === 1 ? "" : "s"} · ${selectedMonth ? monthLabel(selectedMonth.year, selectedMonth.month) : ""}`
       : selectedMonth
         ? "Group folders for this month"
         : "Choose a year and month to open group folders.";
 
+  if (!isSupabaseConfigured) {
+    const localTree = new Map<string, Map<string, Map<string, WwwVisitEntry[]>>>();
+    for (const entry of [...localEntries].sort((a, b) => b.visitAt.localeCompare(a.visitAt))) {
+      const date = new Date(entry.visitAt);
+      const monthKey = `${date.getFullYear()}-${date.getMonth()}`;
+      const facility = entry.facility || "WWW Clients";
+      const byFacility = localTree.get(monthKey) ?? new Map();
+      const byClient = byFacility.get(facility) ?? new Map();
+      const list = byClient.get(entry.wwwNumber) ?? [];
+      list.push(entry);
+      byClient.set(entry.wwwNumber, list);
+      byFacility.set(facility, byClient);
+      localTree.set(monthKey, byFacility);
+    }
+    const localVitalLine = (entry: WwwVisitEntry) => {
+      const v = entry.vitals;
+      const part = (value: number | null, suffix: string) => (value == null ? "—" : `${value}${suffix}`);
+      return `${part(v.tempC, " °C")} · SpO₂ ${part(v.spo2Pct, " %")} · BP ${part(v.bpSys, "")}/${part(v.bpDia, "")} mmHg · Pulse ${part(v.pulseBpm, " bpm")} · Resp ${part(v.respRate, " cycles/min")} · Weight ${part(v.weightKg, " kg")} · Height ${part(v.heightCm, " cm")}`;
+    };
+    return (
+      <div data-testid="clients-page">
+        <PageHeader title="Clients" subtitle="Demo WWW visits stored in this browser, grouped by month, facility and client." />
+        <p className="mb-5 rounded-xl bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-800 ring-1 ring-amber-200">
+          Demo view is read-only. Configure Supabase and grant record-staff access, then open a folder to import these visits.
+        </p>
+        {localTree.size === 0 ? (
+          <EmptyState icon={ClipboardList} title="No local WWW visits yet" description="Visits saved through Medical Review will appear here in demo mode." />
+        ) : [...localTree.entries()].map(([monthKey, byFacility]) => {
+          const [yearText, monthText] = monthKey.split("-");
+          return (
+            <section key={monthKey} className="mb-8">
+              <h2 className="mb-3 text-lg font-bold text-slate-900">{monthLabel(Number(yearText), Number(monthText) + 1)}</h2>
+              {[...byFacility.entries()].map(([facility, byClient]) => (
+                <div key={facility} className="mb-5">
+                  <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700"><FolderOpen className="h-4 w-4 text-brand-600" /> {facility}</h3>
+                  <div className="grid gap-3 lg:grid-cols-2">
+                    {[...byClient.entries()].map(([wwwNumber, entriesForClient]) => (
+                      <Card key={wwwNumber} className="p-4">
+                        <p className="font-semibold text-slate-900">WWW {wwwNumber} — {entriesForClient[0].clientName}</p>
+                        <div className="mt-3 space-y-3">
+                          {entriesForClient.map((entry) => (
+                            <div key={entry.id} className="rounded-xl border border-slate-200 p-3 text-xs text-slate-600">
+                              <p className="font-semibold text-slate-800">{formatDateTime(entry.visitAt)}{entry.diagnosis ? ` · ${entry.diagnosis}` : ""}</p>
+                              {entry.complaints && <p className="mt-1">{entry.complaints}</p>}
+                              <p className="mt-1">{localVitalLine(entry)}</p>
+                              {entry.consent && <p className="mt-1">Consent: {entry.consent.caregiverName} ({entry.consent.relationship}) · {entry.consent.method} · taken by {entry.consent.takenBy}</p>}
+                            </div>
+                          ))}
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </section>
+          );
+        })}
+      </div>
+    );
+  }
+
   return (
-    <div data-testid="beneficiary-records-page">
+    <div data-testid="clients-page">
       <PageHeader
         title={title}
         subtitle={subtitle}
@@ -473,9 +638,14 @@ export default function BeneficiaryRecords() {
               </button>
             )}
             {selectedFolder && !selectedBeneficiary && access.canManage && (
-              <button onClick={() => { setEditingBeneficiary(null); setBeneficiaryFormOpen(true); }} data-testid="record-add-beneficiary" className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
-                <UserPlus className="mr-2 inline h-4 w-4" /> Add beneficiary
-              </button>
+              <>
+                <button onClick={importWwwVisits} disabled={importingVisits} data-testid="record-import-visits" className="min-h-11 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100 disabled:opacity-50">
+                  <Download className="mr-2 inline h-4 w-4" /> {importingVisits ? "Importing…" : "Import WWW visits"}
+                </button>
+                <button onClick={() => { setEditingBeneficiary(null); setBeneficiaryFormOpen(true); }} data-testid="record-add-beneficiary" className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
+                  <UserPlus className="mr-2 inline h-4 w-4" /> Add client
+                </button>
+              </>
             )}
             {selectedFolder?.passwordProtected && selectedFolder.unlocked && !selectedBeneficiary && (
               <button onClick={closeFolder} data-testid="record-close-folder" className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
@@ -483,17 +653,22 @@ export default function BeneficiaryRecords() {
               </button>
             )}
             {selectedBeneficiary && access.canManage && (
-              <button onClick={() => { setEditingMeasurement(null); setMeasurementFormOpen(true); }} data-testid="record-add-measurement" className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
-                <Plus className="mr-2 inline h-4 w-4" /> Add measurement
-              </button>
+              <>
+                <button onClick={() => setVisitFormOpen(true)} data-testid="record-add-visit" className="min-h-11 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100">
+                  <ClipboardList className="mr-2 inline h-4 w-4" /> Add visit
+                </button>
+                <button onClick={() => { setEditingMeasurement(null); setMeasurementFormOpen(true); }} data-testid="record-add-measurement" className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
+                  <Plus className="mr-2 inline h-4 w-4" /> Add measurement
+                </button>
+              </>
             )}
           </>
         }
       />
 
-      {error && <ErrorNote message={error} testId="beneficiary-records-error" />}
+      {error && <ErrorNote message={error} testId="clients-error" />}
       {notice && (
-        <p role="status" data-testid="beneficiary-records-notice" className="mb-4 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200">
+        <p role="status" data-testid="clients-notice" className="mb-4 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200">
           {notice}
         </p>
       )}
@@ -590,11 +765,11 @@ export default function BeneficiaryRecords() {
           <Card className="mb-4 p-4">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search beneficiaries by name or registration number…" data-testid="record-beneficiary-search" className={cn(inputCls, "pl-10")} />
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search clients by name or registration number…" data-testid="record-beneficiary-search" className={cn(inputCls, "pl-10")} />
             </div>
           </Card>
-          {stageLoading ? <LoadingState label="Loading beneficiaries…" /> : filteredBeneficiaries.length === 0 ? (
-            <EmptyState icon={Users} title={beneficiaries.length ? "No beneficiaries match your search" : "No beneficiaries yet"} description={beneficiaries.length ? "Try a different name or registration number." : access.canManage ? "Add the first beneficiary to this folder." : "Beneficiaries will appear here when health staff add them."} />
+          {stageLoading ? <LoadingState label="Loading clients…" /> : filteredBeneficiaries.length === 0 ? (
+            <EmptyState icon={Users} title={beneficiaries.length ? "No clients match your search" : "No clients yet"} description={beneficiaries.length ? "Try a different name or registration number." : access.canManage ? "Add the first client to this folder." : "Clients will appear here when health staff add them."} />
           ) : (
             <div className="grid gap-3 lg:grid-cols-2">
               {filteredBeneficiaries.map((beneficiary) => (
@@ -633,6 +808,35 @@ export default function BeneficiaryRecords() {
               <VitalCard label="Last reading" value={formatDateTime(measurements[0].measuredAt).split(",")[0]} unit="" icon={Clock} />
             </div>
           )}
+          <Card className="mb-5">
+            <CardHeader title="Clinical visits" subtitle="Visits recorded or imported into this folder for this client." icon={<ClipboardList className="h-[18px] w-[18px]" />} action={<Badge tone="brand">{visits.length} visits</Badge>} />
+            <div className="p-5">
+              {stageLoading ? <LoadingState label="Loading visits…" /> : visits.length === 0 ? (
+                <EmptyState icon={ClipboardList} title="No clinical visits yet" description={access.canManage ? "Add a visit, or import WWW visits from this browser into the folder." : "Health staff have not recorded any visits for this client yet."} />
+              ) : (
+                <div className="space-y-3">
+                  {visits.map((visit) => (
+                    <div key={visit.id} className="rounded-xl border border-slate-200 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-semibold text-slate-800">{formatDateTime(visit.visitAt)}</p>
+                          <p className="text-xs text-slate-500">{visit.facility || "No facility recorded"} · {visit.source.replace(/_/g, " ")}{visit.recordedByName ? ` · recorded by ${visit.recordedByName}` : ""}</p>
+                        </div>
+                        <Badge tone="slate">{visit.sourceId ? `WWW ${String(visit.payload.wwwNumber ?? visit.sourceId)}` : "Manual"}</Badge>
+                      </div>
+                      {visit.diagnosis && <p className="mt-2 text-sm font-medium text-slate-800">{visit.diagnosis}</p>}
+                      {visit.complaints && <p className="mt-1 text-sm text-slate-600">{visit.complaints}</p>}
+                      {visit.allergies && <p className="mt-1 text-xs text-slate-500">Allergies (subjective): {visit.allergies}</p>}
+                      <p className="mt-2 text-xs text-slate-500">
+                        Temp {visit.vitals.tempC ?? "—"} °C · SpO₂ {visit.vitals.spo2Pct ?? "—"} % · BP {visit.vitals.bpSys ?? "—"}/{visit.vitals.bpDia ?? "—"} mmHg · Pulse {visit.vitals.pulseBpm ?? "—"} bpm · Resp {visit.vitals.respRate ?? "—"} cycles/min · Weight {visit.vitals.weightKg ?? "—"} kg · Height {visit.vitals.heightCm ?? "—"} cm
+                      </p>
+                      {visit.consent && <p className="mt-1 text-xs text-slate-500">Consent: {visit.consent.caregiverName} ({visit.consent.relationship}) · {visit.consent.method} · taken by {visit.consent.takenBy}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </Card>
           <Card>
             <CardHeader title="Measurement history" subtitle="Newest first. Adding a reading never replaces an earlier one." icon={<Activity className="h-[18px] w-[18px]" />} action={<Badge tone="brand">{measurements.length} readings</Badge>} />
             <div className="p-5">
@@ -718,24 +922,29 @@ export default function BeneficiaryRecords() {
         measurement={editingMeasurement ?? undefined}
         onSubmit={submitMeasurement}
       />
+      <VisitFormModal
+        open={visitFormOpen}
+        onClose={() => setVisitFormOpen(false)}
+        onSubmit={submitVisit}
+      />
       <ConfirmDeleteModal
         open={deleteFolder !== null}
         onClose={() => setDeleteFolder(null)}
         title="Delete folder"
-        description="Only empty folders can be deleted. Remove beneficiaries first to preserve their health history."
+        description="Only empty folders can be deleted. Remove clients first to preserve their health history."
         confirmText={deleteFolder?.name ?? ""}
         onConfirm={confirmDeleteFolder}
       />
       <ConfirmDeleteModal
         open={deleteBeneficiary !== null}
         onClose={() => setDeleteBeneficiary(null)}
-        title="Remove beneficiary"
-        description="This removes the beneficiary and their measurements from this month. Beneficiaries in other months are not affected."
+        title="Remove client"
+        description="This removes the client and their measurements from this month. Clients in other months are not affected."
         confirmText={deleteBeneficiary?.fullName ?? ""}
         onConfirm={confirmDeleteBeneficiary}
       />
       <AccessManagerModal open={accessOpen} onClose={() => setAccessOpen(false)} />
-      <Modal open={logsOpen} onClose={() => setLogsOpen(false)} title="Beneficiary health access log" description="Password, access, folder and record events for this organisation." size="xl">
+      <Modal open={logsOpen} onClose={() => setLogsOpen(false)} title="Clients access log" description="Password, access, folder and record events for this organisation." size="xl">
         <div className="space-y-2 p-5">
           {logs.length === 0 ? (
             <p className="py-8 text-center text-sm text-slate-500">No access events recorded.</p>

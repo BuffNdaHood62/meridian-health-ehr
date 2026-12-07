@@ -1,6 +1,5 @@
 import {
   LayoutDashboard,
-  CalendarDays,
   Users,
   FlaskConical,
   History,
@@ -20,13 +19,12 @@ export const navItems: NavItem[] = [
   { label: "Dashboard", to: "/", icon: LayoutDashboard },
   {
     label: "Clients",
-    to: "/patients",
+    to: "/clients",
     icon: Users,
-    match: (p) => p.startsWith("/patients"),
+    match: (p) => p.startsWith("/clients"),
   },
   { label: "Lab Results", to: "/labs", icon: FlaskConical },
   { label: "Medical History", to: "/history", icon: History },
-  { label: "Beneficiary Records", to: "/beneficiary-records", icon: CalendarDays },
   { label: "Messages", to: "/messages", icon: MessageSquare },
   { label: "Settings", to: "/settings", icon: Settings },
 ];

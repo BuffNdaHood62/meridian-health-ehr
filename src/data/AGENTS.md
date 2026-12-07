@@ -1,7 +1,7 @@
 # data/ — record set + read assembly
 
 ## Purpose
-`mockData.ts` is the fake clinical record set (demo/test fixture). `api.ts` is the read layer the pages consume: Supabase when configured, the fixture **only in demo mode**. `beneficiaryRecords.ts` is the RPC-only client for monthly beneficiary records and has no mock fallback.
+`mockData.ts` is the fake clinical record set (demo/test fixture). `api.ts` is the read layer the pages consume: Supabase when configured, the fixture **only in demo mode**. `beneficiaryRecords.ts` is the RPC-only client for the unified Clients folder module (months, folders, clients, clinical visits, and measurements) and has no mock fallback.
 
 ## Ownership
 - New domain content → `mockData.ts`. New query/assembly → `api.ts`. Beneficiary-record queries and mutations → `beneficiaryRecords.ts`; never query the private record tables directly from the browser.
