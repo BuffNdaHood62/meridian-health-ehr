@@ -4,6 +4,20 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-12-07 — Polish compose modal motion and elevation
+
+Replaced the modal's competing 200ms fade-in animation and 150ms ease-out
+transition with a single 260ms ease-out `modal-enter` rise/scale, a 340ms
+backdrop bokeh ramp (`backdrop-filter: blur(0)` → `blur(8px)` with the dim,
+falling back to dim-only where unsupported), and a shorter 180ms ease-in exit
+that un-blurs as it fades. Compose fields
+now stagger in by 40ms steps using transform/opacity only. Also deepened modal
+elevation (shadow-2xl plus a subtle ring), strengthened header/description
+contrast, gave compose fields white surfaces with stronger borders and focus
+rings, and made footer actions at least 44px tall with a tinted footer bar.
+Reduced-motion handling already collapses these durations and now also clears
+the stagger delays.
+
 ## 2026-12-07 — Unify Clients into the folder-based records module
 
 Merged the standalone Clients/Patients surfaces into the folder-based records

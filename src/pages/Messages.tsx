@@ -23,7 +23,7 @@ const avatarColorFor = (m: { priority: string; sent?: boolean }) =>
   m.sent ? "#13726c" : m.priority === "Urgent" ? "#e11d48" : m.priority === "High" ? "#b45309" : "#13726c";
 
 const inputCls =
-  "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none transition-colors placeholder:text-slate-500 focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100";
+  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-slate-500 focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-100";
 
 type Draft = {
   to: string;
@@ -161,7 +161,7 @@ export default function Messages() {
           <button
             onClick={() => startCompose()}
             data-testid="compose-button"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-700"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition duration-200 hover:bg-brand-700 hover:shadow-md active:scale-[0.98]"
           >
             <PenIcon /> Compose
           </button>
@@ -317,9 +317,9 @@ export default function Messages() {
         description="Delivered to named care-team members in this workspace"
         size="lg"
       >
-        <div className="space-y-4 px-5 py-5">
+        <div className="compose-stagger space-y-5 px-6 py-6">
           <div>
-            <label htmlFor="compose-to" className="mb-1.5 block text-xs font-semibold text-slate-700">
+            <label htmlFor="compose-to" className="mb-1.5 block text-xs font-semibold text-slate-800">
               To
             </label>
             <input
@@ -342,7 +342,7 @@ export default function Messages() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="compose-category" className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label htmlFor="compose-category" className="mb-1.5 block text-xs font-semibold text-slate-800">
                 Category
               </label>
               <select
@@ -360,7 +360,7 @@ export default function Messages() {
               </select>
             </div>
             <div>
-              <label htmlFor="compose-priority" className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label htmlFor="compose-priority" className="mb-1.5 block text-xs font-semibold text-slate-800">
                 Priority
               </label>
               <select
@@ -378,7 +378,7 @@ export default function Messages() {
           </div>
 
           <div>
-            <label htmlFor="compose-subject" className="mb-1.5 block text-xs font-semibold text-slate-700">
+            <label htmlFor="compose-subject" className="mb-1.5 block text-xs font-semibold text-slate-800">
               Subject
             </label>
             <input
@@ -394,7 +394,7 @@ export default function Messages() {
           </div>
 
           <div>
-            <label htmlFor="compose-body" className="mb-1.5 block text-xs font-semibold text-slate-700">
+            <label htmlFor="compose-body" className="mb-1.5 block text-xs font-semibold text-slate-800">
               Message
             </label>
             <textarea
@@ -410,7 +410,7 @@ export default function Messages() {
             {errors.body && <p className="mt-1.5 text-xs font-medium text-rose-600">{errors.body}</p>}
           </div>
         </div>
-        <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-5 py-4">
+        <div className="flex items-center justify-end gap-2 border-t border-slate-100 bg-slate-50/70 px-6 py-4">
           {sendError && (
             <p role="alert" data-testid="compose-send-error" className="mr-auto text-xs font-medium text-rose-600">
               {sendError}
@@ -418,7 +418,7 @@ export default function Messages() {
           )}
           <button
             onClick={closeCompose}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition duration-200 hover:bg-slate-50 active:scale-[0.98]"
           >
             Cancel
           </button>
@@ -426,7 +426,7 @@ export default function Messages() {
             onClick={send}
             disabled={sending}
             data-testid="compose-send"
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition duration-200 hover:bg-brand-700 hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Send className="h-4 w-4" /> {sending ? "Sending…" : "Send"}
           </button>

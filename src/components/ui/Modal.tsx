@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "../../utils/cn";
 
@@ -38,9 +39,12 @@ export function Modal({
   className?: string;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
-  // Fast exit fade: 150ms opacity/scale transition before unmount. The ref
-  // guard makes Escape/backdrop/X spam safe (single close) even though the
-  // keydown effect captures a stale `closing` state.
+  // Exit: a shorter 180ms ease-in fade/scale/un-blur before unmount.
+  // Entrance runs a 260ms ease-out modal-enter rise while the backdrop
+  // bokehs from blur(0) to blur(8px) over 340ms (see index.css), so the two
+  // phases use opposite curves instead of competing. The ref guard makes
+  // Escape/backdrop/X spam safe (single close) even though the keydown
+  // effect captures a stale `closing` state.
   const [closing, setClosing] = useState(false);
   const closingRef = useRef(false);
   const closeTimer = useRef<number | undefined>(undefined);
@@ -55,7 +59,7 @@ export function Modal({
       closingRef.current = false;
       setClosing(false);
       onClose();
-    }, 150);
+    }, 180);
   }, [onClose]);
 
   useEffect(() => {
@@ -96,11 +100,16 @@ export function Modal({
 
   if (!open) return null;
 
-  return (
+  // Portal to <body>: page wrappers run a fade-in animation whose retained
+  // transform would otherwise become the containing block for this fixed
+  // backdrop, leaving uncovered edges and off-center dialogs.
+  return createPortal(
     <div
       className={cn(
-        "fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm transition-opacity duration-150 ease-out",
-        closing ? "opacity-0" : "opacity-100"
+        "fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 transition-opacity",
+        closing
+          ? "duration-[180ms] ease-in opacity-0 [backdrop-filter:blur(0px)] [-webkit-backdrop-filter:blur(0px)]"
+          : "modal-backdrop-enter opacity-100"
       )}
       onClick={requestClose}
     >
@@ -112,28 +121,30 @@ export function Modal({
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-xl outline-none animate-fade-in",
-          "transition-[opacity,transform] duration-150 ease-out",
-          closing ? "scale-[0.98] opacity-0" : "scale-100 opacity-100",
+          "flex max-h-[90vh] w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-900/5 outline-none transition-[opacity,transform]",
+          closing
+            ? "translate-y-1 scale-[0.98] opacity-0 duration-[180ms] ease-in"
+            : "modal-enter opacity-100",
           sizeClass[size],
           className
         )}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-5">
           <div className="min-w-0">
-            <h3 className="text-base font-bold text-slate-900">{title}</h3>
-            {description && <p className="mt-0.5 text-xs text-slate-500">{description}</p>}
+            <h3 className="text-lg font-bold leading-snug text-slate-900">{title}</h3>
+            {description && <p className="mt-1 text-sm text-slate-600">{description}</p>}
           </div>
           <button
             onClick={requestClose}
             aria-label="Close"
-            className="tappable rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+            className="tappable rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

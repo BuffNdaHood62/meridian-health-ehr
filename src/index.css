@@ -76,14 +76,91 @@ body {
 }
 
 .animate-fade-in {
-  animation: fade-in 0.2s ease-out both;
+  /* Fill backwards only: releasing the transform at the end prevents this
+     wrapper from becoming the containing block for fixed descendants
+     (modals, sidebars), which otherwise anchor to it instead of the viewport. */
+  animation: fade-in 0.2s ease-out backwards;
+}
+
+/* Modal entrance: one compositor-friendly transform/opacity rise. The exit is a
+   shorter ease-in transition in Modal.tsx, so enter and leave do not fight. */
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-enter {
+  animation: modal-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Backdrop bokeh: blur ramps 0 -> 8px while the dim fades in, in sync with the
+   panel entrance. Browsers without backdrop-filter simply keep the dimmed
+   overlay (the bg-slate-900/40 underneath), which remains fully legible. */
+@keyframes modal-backdrop-enter {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+  }
+  to {
+    opacity: 1;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+}
+
+.modal-backdrop-enter {
+  animation: modal-backdrop-enter 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Compose fields rise in a slight cascade after the panel itself lands. */
+@keyframes compose-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.compose-stagger > * {
+  animation: compose-rise 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.compose-stagger > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.compose-stagger > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.compose-stagger > *:nth-child(4) {
+  animation-delay: 120ms;
 }
 
 /* Accessibility: honor prefers-reduced-motion.
    Keep opacity/color feedback; drop movement (elements snap instead). */
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in {
-    animation: fade-in-soft 0.2s ease both;
+    animation: fade-in-soft 0.2s ease backwards;
+  }
+  .compose-stagger > * {
+    animation-delay: 0ms;
+  }
+  /* Reduced motion: snap straight to the blurred backdrop, no ramp. */
+  .modal-backdrop-enter {
+    animation: none;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
   }
   *,
   *::before,
