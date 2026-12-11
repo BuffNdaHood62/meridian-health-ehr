@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Activity, CalendarDays, ChevronRight, ClipboardList, Clock, Download, Folder, FolderLock, FolderOpen,
   HeartPulse, KeyRound, LockKeyhole, Pencil, Plus, Search, ShieldAlert,
@@ -95,6 +96,7 @@ function VitalCard({ label, value, unit, icon: Icon }: { label: string; value: s
 }
 
 export default function Clients() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const currentYear = new Date().getFullYear();
   const [access, setAccess] = useState<RecordAccess | null>(null);
   const [months, setMonths] = useState<RecordMonth[]>([]);
@@ -135,6 +137,73 @@ export default function Clients() {
     () => Array.from(new Set([currentYear - 1, currentYear, currentYear + 1, ...months.map((month) => month.year)])).sort((a, b) => b - a),
     [currentYear, months],
   );
+
+  const urlMonthId = searchParams.get("monthId");
+  const urlFolderId = searchParams.get("folderId");
+  const urlMembershipId = searchParams.get("membershipId");
+  const urlTab = searchParams.get("tab") === "measurements" ? "measurements" : "visits";
+  const suppressUrlSync = useRef(false);
+
+  // Keep the URL as the shareable source of truth for the current selection.
+  useEffect(() => {
+    if (suppressUrlSync.current) {
+      suppressUrlSync.current = false;
+      return;
+    }
+    const next = new URLSearchParams();
+    if (selectedMonth) next.set("monthId", selectedMonth.id);
+    if (selectedFolder) next.set("folderId", selectedFolder.id);
+    if (selectedBeneficiary) {
+      next.set("membershipId", selectedBeneficiary.membershipId);
+      next.set("tab", urlTab);
+    }
+    const current = searchParams.toString();
+    if (next.toString() !== current) setSearchParams(next, { replace: true });
+  }, [selectedMonth, selectedFolder, selectedBeneficiary, urlTab, searchParams, setSearchParams]);
+
+  const applyUrlSelection = useCallback(async () => {
+    if (!urlMonthId || !months.length) return;
+    const month = months.find((row) => row.id === urlMonthId);
+    if (!month) return;
+    suppressUrlSync.current = true;
+    setSelectedMonth(month);
+    setSelectedFolder(null);
+    setSelectedBeneficiary(null);
+    setBeneficiaries([]);
+    setMeasurements([]);
+    setVisits([]);
+    setStageLoading(true);
+    try {
+      const folderRows = await refreshFolders(month.id);
+      if (!urlFolderId) return;
+      const folder = folderRows.find((row) => row.id === urlFolderId);
+      if (!folder || (folder.passwordProtected && !folder.unlocked)) return;
+      setSelectedFolder(folder);
+      const beneficiaryRows = await refreshBeneficiaries(folder.id);
+      if (!urlMembershipId) return;
+      const beneficiary = beneficiaryRows.find((row) => row.membershipId === urlMembershipId);
+      if (!beneficiary) return;
+      setSelectedBeneficiary(beneficiary);
+      await Promise.all([
+        refreshMeasurements(folder.id, beneficiary.membershipId),
+        refreshVisits(folder.id, beneficiary.membershipId),
+      ]);
+    } catch (err) {
+      setError(messageOf(err));
+    } finally {
+      setStageLoading(false);
+    }
+    // One-shot deep-link restore guarded by urlAppliedRef below; refresh
+    // helpers are re-created per render but only re-run when the URL keys change.
+  }, [urlMonthId, urlFolderId, urlMembershipId, months]);
+
+  const urlAppliedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const key = `${urlMonthId ?? ""}|${urlFolderId ?? ""}|${urlMembershipId ?? ""}`;
+    if (!urlMonthId || urlAppliedRef.current === key) return;
+    urlAppliedRef.current = key;
+    void applyUrlSelection();
+  }, [applyUrlSelection, urlFolderId, urlMembershipId, urlMonthId]);
 
   const refreshMonths = async () => {
     const rows = await listRecordMonths();
@@ -671,6 +740,90 @@ export default function Clients() {
         <p role="status" data-testid="clients-notice" className="mb-4 rounded-xl bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800 ring-1 ring-emerald-200">
           {notice}
         </p>
+      )}
+
+      {isSupabaseConfigured && months.length > 0 && (
+        <Card className="mb-5 p-4" testId="clients-tree">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Folder tree</p>
+          <div className="space-y-4">
+            {[...months].sort((a, b) => b.year - a.year || b.month - a.month).map((month) => {
+              const monthActive = selectedMonth?.id === month.id;
+              const monthFolders = monthActive ? folders : [];
+              return (
+                <div key={month.id}>
+                  <button
+                    onClick={() => void openMonth(month)}
+                    data-testid={`clients-tree-month-${month.id}`}
+                    aria-expanded={monthActive}
+                    className={cn(
+                      "flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold transition-colors",
+                      monthActive ? "bg-brand-50 text-brand-700" : "text-slate-700 hover:bg-slate-50",
+                    )}
+                  >
+                    <CalendarDays className="h-4 w-4 shrink-0" />
+                    <span className="flex-1">{monthLabel(month.year, month.month)}</span>
+                    <span className="text-xs font-normal text-slate-500">{month.folderCount} folder{month.folderCount === 1 ? "" : "s"}</span>
+                  </button>
+                  {monthActive && (
+                    <div className="ml-4 mt-1 space-y-1 border-l border-slate-200 pl-3">
+                      {stageLoading && folders.length === 0 ? (
+                        <p className="px-2 py-2 text-xs text-slate-500">Loading folders…</p>
+                      ) : monthFolders.length === 0 ? (
+                        <p className="px-2 py-2 text-xs text-slate-500">No folders this month</p>
+                      ) : monthFolders.map((folder) => {
+                        const folderActive = selectedFolder?.id === folder.id;
+                        const locked = folder.passwordProtected && !folder.unlocked;
+                        return (
+                          <div key={folder.id}>
+                            <button
+                              onClick={() => void openFolder(folder)}
+                              data-testid={`clients-tree-folder-${folder.id}`}
+                              aria-expanded={folderActive}
+                              className={cn(
+                                "flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors",
+                                folderActive ? "bg-brand-50 text-brand-700" : "text-slate-700 hover:bg-slate-50",
+                              )}
+                            >
+                              {locked ? <FolderLock className="h-4 w-4 shrink-0 text-amber-600" /> : <FolderOpen className="h-4 w-4 shrink-0 text-brand-600" />}
+                              <span className="min-w-0 flex-1 truncate">{folder.name}</span>
+                              <span className="shrink-0 text-xs font-normal text-slate-500">{locked ? "Locked" : `${folder.beneficiaryCount}`}</span>
+                            </button>
+                            {folderActive && (
+                              <div className="ml-4 mt-1 space-y-1 border-l border-slate-200 pl-3">
+                                {stageLoading && beneficiaries.length === 0 ? (
+                                  <p className="px-2 py-2 text-xs text-slate-500">Loading clients…</p>
+                                ) : beneficiaries.length === 0 ? (
+                                  <p className="px-2 py-2 text-xs text-slate-500">No clients yet</p>
+                                ) : filteredBeneficiaries.map((beneficiary) => {
+                                  const personActive = selectedBeneficiary?.membershipId === beneficiary.membershipId;
+                                  return (
+                                    <button
+                                      key={beneficiary.membershipId}
+                                      onClick={() => void openBeneficiary(beneficiary)}
+                                      data-testid={`clients-tree-client-${beneficiary.membershipId}`}
+                                      className={cn(
+                                        "flex min-h-11 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition-colors",
+                                        personActive ? "bg-brand-600 font-semibold text-white" : "text-slate-700 hover:bg-slate-50",
+                                      )}
+                                    >
+                                      <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold", personActive ? "bg-white/20 text-white" : "bg-brand-50 text-brand-700")}>{initials(beneficiary.fullName)}</span>
+                                      <span className="min-w-0 flex-1 truncate">{beneficiary.fullName}</span>
+                                      <span className={cn("shrink-0 text-[11px]", personActive ? "text-white/80" : "text-slate-400")}>{beneficiary.measurementCount} readings</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
       )}
 
       {!selectedMonth && (
