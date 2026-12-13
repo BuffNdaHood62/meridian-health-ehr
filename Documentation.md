@@ -4,6 +4,19 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-12-13 — Add Settings Team admin panel
+
+Added a Team card to Settings (live admins only) listing workspace members with
+assignment chips, free role slots, approve-as-role, suspend/reactivate, slot
+revoke, and slot creation — all through the existing SECURITY DEFINER RPCs
+(`approve_profile`, `assign_role`, `revoke_role`, `suspend_membership`,
+`create_role_instance`), each of which re-checks `is_admin()` server-side.
+Forward migration `20261213104137_team_admin_panel.sql` (applied) adds the
+admin-gated `list_team_members()` listing RPC, revokes inherited anon/PUBLIC
+execute on the team RPCs, and is covered by the rolled-back harness in
+`supabase/tests/team_admin.sql` (admin list/suspend/reactivate pass; member and
+outsider denied). Demo mode never renders the panel.
+
 ## 2026-12-11 — Allow admin signup and globalize the admin role
 
 Added Administrator to the public signup role list for testing and applied

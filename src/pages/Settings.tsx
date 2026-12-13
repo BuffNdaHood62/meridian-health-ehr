@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   User, Shield, Bell, Sliders, LogOut, Smartphone, KeyRound, Fingerprint,
-  Moon, Stethoscope, Mail, MessageSquare, Siren, QrCode,
+  Moon, Stethoscope, Mail, MessageSquare, Siren, QrCode, Users, Ban, RefreshCw,
 } from "lucide-react";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Card, CardHeader } from "../components/ui/Card";
@@ -15,7 +15,11 @@ import { useAuth } from "../auth";
 import { cn } from "../utils/cn";
 import { listAudit, type AuditEntry } from "../utils/audit";
 import { formatDateTime } from "../utils/format";
-import { passwordProblem } from "../users";
+import { passwordProblem, type Role } from "../users";
+import {
+  approveProfileAsRole, assignRoleSlot, createRoleSlot, listTeamMembers,
+  revokeRoleAssignment, suspendTeamMember, type TeamSnapshot,
+} from "../data/teamAdmin";
 import { CHART_TAB_NAMES, getDefaultChartTab, saveDefaultChartTab } from "../utils/preferences";
 import { DEMO_MODE } from "../config";
 import type { MfaEnrollment, MfaStatus } from "../identity/adapter";
@@ -358,6 +362,9 @@ export default function Settings() {
             </div>
           </Card>
 
+          {/* Team administration (live admins only; server re-checks every RPC) */}
+          {mode === "supabase" && liveUser?.role === "admin" && <TeamAdminPanel />}
+
           {/* Clinical preferences */}
           <Card>
             <CardHeader title="Clinical Preferences" subtitle="Chart display and workflow defaults" icon={<Sliders className="h-[18px] w-[18px]" />} />
@@ -448,6 +455,211 @@ export default function Settings() {
         </div>
       </div>
     </div>
+  );
+}
+
+const TEAM_ASSIGNABLE_ROLES: Role[] = ["doctor", "nurse", "reception", "lab", "admin"];
+
+// ponytail: no separate admin screen — enough to list members + slots and call
+// the existing SECURITY DEFINER RPCs, each of which re-checks is_admin().
+// Demo mode never renders this (mode gate at the call site).
+function TeamAdminPanel() {
+  const [snapshot, setSnapshot] = useState<TeamSnapshot | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busyKey, setBusyKey] = useState("");
+  const [slotSelections, setSlotSelections] = useState<Record<string, string>>({});
+  const [newSlotRole, setNewSlotRole] = useState<Role>("doctor");
+
+  const load = async () => {
+    setError("");
+    try {
+      setSnapshot(await listTeamMembers());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not load the team.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  const run = async (key: string, action: () => Promise<void>, success: string) => {
+    setBusyKey(key);
+    setError("");
+    setNotice("");
+    try {
+      await action();
+      await load();
+      setNotice(success);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "That change was refused by the server.");
+    } finally {
+      setBusyKey("");
+    }
+  };
+
+  const freeSlotsFor = (role: Role) => (snapshot?.freeSlots ?? []).filter((s) => s.roleKey === role);
+
+  return (
+    <Card data-testid="team-admin-card">
+      <CardHeader title="Team" subtitle="Workspace members, role slots, and access. Changes apply immediately and are audited." icon={<Users className="h-[18px] w-[18px]" />} />
+      <div className="space-y-4 p-5">
+        {error && <ErrorNote message={error} testId="team-admin-error" />}
+        {notice && (
+          <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200" data-testid="team-admin-notice">
+            {notice}
+          </p>
+        )}
+        {loading ? (
+          <p className="text-sm text-slate-500">Loading team…</p>
+        ) : !snapshot || snapshot.members.length === 0 ? (
+          <p className="text-sm text-slate-500">No workspace members found.</p>
+        ) : (
+          <>
+            <div className="space-y-3">
+              {snapshot.members.map((member) => {
+                const suspended = member.membershipStatus !== "active";
+                return (
+                  <div key={member.userId} className="rounded-2xl border border-slate-200 p-4" data-testid={`team-member-${member.userId}`}>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <Avatar initials={member.fullName.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()} color="#13726c" size="sm" />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-900">
+                            {member.fullName}
+                            {member.isSelf && <span className="ml-2 text-xs font-medium text-brand-600">(you)</span>}
+                            {member.isOwner && <Badge tone="brand" className="ml-2">Owner</Badge>}
+                          </p>
+                          <p className="truncate text-xs text-slate-500">{member.email} · legacy role: {member.legacyRole}</p>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge tone={suspended ? "red" : "green"} dot>{suspended ? "Suspended" : "Active"}</Badge>
+                        {!member.verified && <Badge tone="amber">Unverified</Badge>}
+                        {member.disabledAt && <Badge tone="red">Disabled</Badge>}
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      {member.assignments.length === 0 ? (
+                        <span className="text-xs text-slate-500">No role assignments</span>
+                      ) : member.assignments.map((a) => (
+                        <span key={a.assignmentId} className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 py-1 pl-3 pr-1.5 text-xs font-medium text-brand-800 ring-1 ring-brand-100">
+                          {a.label}
+                          <button
+                            type="button"
+                            disabled={busyKey !== ""}
+                            aria-label={`Revoke ${a.label} from ${member.fullName}`}
+                            data-testid={`team-revoke-${a.assignmentId}`}
+                            onClick={() => void run(`revoke-${a.assignmentId}`, () => revokeRoleAssignment(a.assignmentId), `${a.label} revoked from ${member.fullName}.`)}
+                            className="rounded-full px-1.5 py-0.5 text-[11px] font-semibold text-rose-600 transition-colors hover:bg-rose-100 disabled:opacity-50"
+                          >
+                            Revoke
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <select
+                        aria-label={`Free role slot for ${member.fullName}`}
+                        data-testid={`team-slot-select-${member.userId}`}
+                        value={slotSelections[member.userId] ?? ""}
+                        onChange={(e) => setSlotSelections((cur) => ({ ...cur, [member.userId]: e.target.value }))}
+                        className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-300"
+                      >
+                        <option value="">Assign a free slot…</option>
+                        {snapshot.freeSlots.map((s) => (
+                          <option key={s.instanceId} value={s.instanceId}>{s.label} ({s.roleKey})</option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={busyKey !== "" || !slotSelections[member.userId]}
+                        data-testid={`team-assign-${member.userId}`}
+                        onClick={() => {
+                          const instanceId = slotSelections[member.userId];
+                          if (!instanceId) return;
+                          void run(`assign-${member.userId}`, async () => {
+                            await assignRoleSlot(member.userId, instanceId);
+                            setSlotSelections((cur) => ({ ...cur, [member.userId]: "" }));
+                          }, "Role slot assigned.");
+                        }}
+                        className="min-h-[44px] rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-50"
+                      >
+                        Assign
+                      </button>
+                      <select
+                        aria-label={`Approve ${member.fullName} as role`}
+                        data-testid={`team-approve-role-${member.userId}`}
+                        defaultValue=""
+                        onChange={(e) => {
+                          const role = e.target.value as Role;
+                          if (!role) return;
+                          void run(`approve-${member.userId}`, () => approveProfileAsRole(member.userId, role), `${member.fullName} approved as ${role}.`);
+                          e.target.value = "";
+                        }}
+                        className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-300"
+                      >
+                        <option value="">Approve as…</option>
+                        {TEAM_ASSIGNABLE_ROLES.map((r) => (
+                          <option key={r} value={r}>{r[0].toUpperCase() + r.slice(1)}</option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={busyKey !== "" || member.isSelf}
+                        data-testid={`team-suspend-${member.userId}`}
+                        onClick={() => void run(
+                          `suspend-${member.userId}`,
+                          () => suspendTeamMember(member.userId, !suspended),
+                          suspended ? `${member.fullName} reactivated.` : `${member.fullName} suspended.`,
+                        )}
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50"
+                      >
+                        {suspended ? <RefreshCw className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
+                        {suspended ? "Reactivate" : "Suspend"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+              <select
+                aria-label="New role slot type"
+                data-testid="team-new-slot-role"
+                value={newSlotRole}
+                onChange={(e) => setNewSlotRole(e.target.value as Role)}
+                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-300"
+              >
+                {TEAM_ASSIGNABLE_ROLES.map((r) => (
+                  <option key={r} value={r}>{r[0].toUpperCase() + r.slice(1)}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={busyKey !== ""}
+                data-testid="team-create-slot"
+                onClick={() => void run("create-slot", async () => { await createRoleSlot(newSlotRole); }, `New ${newSlotRole} slot created.`)}
+                className="min-h-[44px] rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100 disabled:opacity-50"
+              >
+                Create role slot
+              </button>
+              <span className="text-xs text-slate-500">
+                {snapshot.freeSlots.length} free slot{snapshot.freeSlots.length === 1 ? "" : "s"} available
+                {TEAM_ASSIGNABLE_ROLES.map((r) => freeSlotsFor(r).length ? ` · ${r}: ${freeSlotsFor(r).length}` : "")}
+              </span>
+            </div>
+          </>
+        )}
+      </div>
+    </Card>
   );
 }
 

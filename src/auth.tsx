@@ -45,6 +45,8 @@ export type AuthNext = "app" | "mfa" | "none";
 
 export interface AuthResult {
   error: string;
+  /** Success notice (e.g. "check your email") — render green, not as an error. */
+  message?: string;
   next: AuthNext;
 }
 
@@ -92,6 +94,8 @@ function outcomeToEvent(outcome: AdapterOutcome): IdentityEvent | null {
       return { type: "signed_in", user: outcome.user, email: outcome.email ?? null };
     case "expired":
       return { type: "session_expired", reason: outcome.message };
+    case "confirmation":
+      return null;
     case "error":
       return null;
   }
@@ -119,6 +123,8 @@ export function AuthProvider({
         return { error: "", next: "app" };
       case "mfa":
         return { error: "", next: "mfa" };
+      case "confirmation":
+        return { error: "", message: outcome.message, next: "none" };
       case "error":
         return { error: outcome.message, next: "none" };
       case "expired":

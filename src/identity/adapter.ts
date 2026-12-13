@@ -14,6 +14,9 @@ export type AdapterOutcome =
   | { kind: "mfa"; email: string }
   | { kind: "active"; user: WWWUser; email?: string }
   | { kind: "expired"; message: string }
+  // Account created but no session yet (e.g. email confirmation pending).
+  // A success state, not an error: callers render it as a green notice.
+  | { kind: "confirmation"; message: string }
   | { kind: "error"; message: string };
 
 export interface SignupInput {

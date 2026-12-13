@@ -17,6 +17,7 @@ export default function Signup() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
   const pwOk = password.length >= 10;
@@ -24,6 +25,7 @@ export default function Signup() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setNotice("");
     if (password !== confirm) {
       setError("Passwords do not match.");
       return;
@@ -33,6 +35,10 @@ export default function Signup() {
     setBusy(false);
     if (result.error) {
       setError(result.error);
+      return;
+    }
+    if (result.message) {
+      setNotice(result.message);
       return;
     }
     navigate("/", { replace: true });
@@ -124,6 +130,13 @@ export default function Signup() {
           {error && (
             <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700" data-testid="signup-error">
               {error}
+            </p>
+          )}
+
+          {notice && (
+            <p role="status" className="flex items-start gap-2 rounded-lg bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200" data-testid="signup-success">
+              <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>{notice}</span>
             </p>
           )}
 

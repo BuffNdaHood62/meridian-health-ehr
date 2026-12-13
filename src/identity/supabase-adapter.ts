@@ -262,7 +262,7 @@ async function signup(input: SignupInput): Promise<AdapterOutcome> {
       : error.message;
     return { kind: "error", message };
   }
-  if (!data.session) return { kind: "error", message: CONFIRMATION_MESSAGE };
+  if (!data.session) return { kind: "confirmation", message: CONFIRMATION_MESSAGE };
   return evaluate(data.session);
 }
 

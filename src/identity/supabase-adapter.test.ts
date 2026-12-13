@@ -78,7 +78,7 @@ describe("SupabaseIdentityAdapter signup", () => {
       password: "longenough12",
     });
 
-    expect(outcome).toMatchObject({ kind: "error" });
+    expect(outcome).toMatchObject({ kind: "confirmation" });
     expect(outcome).toHaveProperty("message", expect.stringMatching(/check your email/i));
   });
 
