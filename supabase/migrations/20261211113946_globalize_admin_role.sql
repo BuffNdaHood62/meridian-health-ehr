@@ -30,9 +30,11 @@ stable
 security definer
 set search_path = public
 as $$
-  select case when count(*) = 1 then min(id) end
-    from public.organizations
-   where status = 'active';
+  select id
+    from (
+      select id from public.organizations where status = 'active' order by created_at limit 2
+    ) active_orgs
+   where (select count(*) from public.organizations where status = 'active') = 1;
 $$;
 
 revoke execute on function public.workspace_org_id() from public, anon, authenticated;

@@ -6,7 +6,7 @@ import { ROLE_ROUTES, type Role } from "../users";
 import { DEMO_MODE } from "../config";
 import { PasswordInput } from "../components/ui/PasswordInput";
 
-const ROLES: Role[] = ["doctor", "nurse", "reception", "lab"];
+const ROLES: Role[] = ["doctor", "nurse", "reception", "lab", "admin"];
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -92,7 +92,7 @@ export default function Signup() {
             </select>
             <p className="mt-1 text-[11px] text-slate-400">
               Grants access to {ROLE_ROUTES[role].filter((r) => r !== "/").map((r) => r.slice(1)).join(", ") || "dashboard"}.
-              Admin access is assigned separately.
+              {role === "admin" ? " Testing signup: admin is granted immediately." : ""}
             </p>
           </div>
           <div>

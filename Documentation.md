@@ -4,6 +4,25 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-12-11 — Allow admin signup and globalize the admin role
+
+Added Administrator to the public signup role list for testing and applied
+forward migration `20261211165040_allow_admin_signup.sql`, which supersedes the
+0012 clamp: `auto_approve_signup_profile` now accepts `admin` and grants a
+verified profile, active membership and a free admin role slot immediately.
+`handle_new_user` no longer rewrites an admin request to reception. This is a
+testing convenience — anyone reaching signup can become admin — and must be
+reversed before any real-PHI or public deployment (restore the 0012 clamp or
+apply the 0011 invite-only cutover).
+
+Also applied `20261211113946_globalize_admin_role.sql` the same day: admin
+authority now resolves from verified role assignments in the sole active
+workspace via `workspace_org_id()`/`current_role_keys()` instead of
+`profiles.active_org_id`, `create_organization`/`archive_organization` raise
+`MULTI_ORG_DISABLED`, the `approve_profile` undefined-identifier bug is fixed,
+and legacy profile-role RPCs count the last admin globally. Historical rows,
+entitlements, folder passwords, and audit history are preserved.
+
 ## 2026-12-07 — Polish compose modal motion and elevation
 
 Replaced the modal's competing 200ms fade-in animation and 150ms ease-out
