@@ -1,30 +1,22 @@
 import { cn } from "../../utils/cn";
+import logoMarkUrl from "../../assets/logo-mark.png";
 
 /**
- * Foundation emblem — placeholder mark until the official logo asset is dropped
- * into the repo. Swap the inner <svg> for the real logo file.
+ * Foundation emblem — hands holding the globe, cropped from the supplied
+ * artwork (src/assets/logo.png) so it stays legible at small sizes.
  */
 export function WwwLogo({ className, iconClassName }: { className?: string; iconClassName?: string }) {
   return (
-    <div
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 shadow-lg shadow-brand-200",
-        className ?? "h-10 w-10"
-      )}
-      data-testid="www-logo"
+    <img
+      src={logoMarkUrl}
+      alt=""
       aria-hidden
-    >
-      <svg
-        viewBox="0 0 24 24"
-        className={cn("h-6 w-6 text-white", iconClassName)}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2.4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M12 3v18M3 12h18" />
-      </svg>
-    </div>
+      data-testid="www-logo"
+      className={cn(
+        "shrink-0 rounded-xl object-cover shadow-lg shadow-brand-200 ring-1 ring-slate-900/5",
+        className ?? "h-10 w-10",
+        iconClassName
+      )}
+    />
   );
 }

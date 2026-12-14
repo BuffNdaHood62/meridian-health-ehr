@@ -4,6 +4,7 @@ import { ShieldCheck, Activity, HeartPulse, Fingerprint, Lock } from "lucide-rea
 import { useAuth } from "../auth";
 import { DEMO_MODE } from "../config";
 import { PasswordInput } from "../components/ui/PasswordInput";
+import { WwwLogo } from "../components/ui/WwwLogo";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -48,11 +49,7 @@ export default function Login() {
           }}
         />
         <div className="relative flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 backdrop-blur">
-            <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 3v18M3 12h18" />
-            </svg>
-          </div>
+          <WwwLogo className="h-11 w-11" />
           <div>
             <p className="text-lg font-bold leading-tight">Wellness with Writingale</p>
             <p className="text-sm text-brand-100">Electronic Medical Records</p>
@@ -96,11 +93,7 @@ export default function Login() {
       <div className="flex w-full flex-col items-center justify-center bg-slate-50 px-6 py-12 lg:w-1/2">
         <div className="w-full max-w-sm">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700">
-              <svg viewBox="0 0 24 24" className="h-6 w-6 text-white" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 3v18M3 12h18" />
-              </svg>
-            </div>
+            <WwwLogo />
             <div>
               <p className="text-base font-bold text-slate-900">Wellness with Writingale</p>
               <p className="text-xs text-brand-600">EMR Platform</p>

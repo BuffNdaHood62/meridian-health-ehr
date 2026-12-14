@@ -5,6 +5,7 @@ import { useAuth } from "../auth";
 import { ROLE_ROUTES, type Role } from "../users";
 import { DEMO_MODE } from "../config";
 import { PasswordInput } from "../components/ui/PasswordInput";
+import { WwwLogo } from "../components/ui/WwwLogo";
 
 const ROLES: Role[] = ["doctor", "nurse", "reception", "lab", "admin"];
 
@@ -48,11 +49,7 @@ export default function Signup() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700">
-            <svg viewBox="0 0 24 24" className="h-6 w-6 text-white" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 3v18M3 12h18" />
-            </svg>
-          </div>
+          <WwwLogo />
           <div>
             <p className="text-base font-bold text-slate-900">Create your account</p>
             <p className="text-xs text-brand-600">Wellness with Writingale EMR</p>
