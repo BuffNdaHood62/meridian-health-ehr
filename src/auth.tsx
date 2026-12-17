@@ -11,7 +11,7 @@ import {
 } from "react";
 import { Navigate, Outlet, useLocation, useNavigate, Link } from "react-router-dom";
 import { Lock } from "lucide-react";
-import { canAccess, type WWWUser } from "./users";
+import { canAccessRoles, userRoles, type WWWUser } from "./users";
 import { isSupabaseConfigured } from "./lib/supabase";
 import { createDemoIdentityAdapter } from "./identity/demo-adapter";
 import { createSupabaseIdentityAdapter } from "./identity/supabase-adapter";
@@ -335,7 +335,7 @@ export function RequireAuth() {
   }
   const isLegacyRedirect =
     location.pathname.startsWith("/patients") || location.pathname === "/beneficiary-records";
-  if (!isLegacyRedirect && !canAccess(currentUser.role, location.pathname)) {
+  if (!isLegacyRedirect && !canAccessRoles(userRoles(currentUser), location.pathname)) {
     // ponytail: this renders outside AppLayout, so there is no sidebar to escape
     // through — without these actions a denied user is stranded on a dead-end
     // page. "Go back" returns through history; "dashboard" is the always-safe
@@ -348,7 +348,7 @@ export function RequireAuth() {
         <div>
           <h1 className="text-lg font-bold text-slate-900">Not available for your role</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Your role ({currentUser.role}) does not have access to this page.
+            Your roles ({userRoles(currentUser).join(", ") || currentUser.role}) do not have access to this page.
           </p>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-center gap-3">

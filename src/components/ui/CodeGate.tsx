@@ -4,6 +4,7 @@ import { Card } from "./Card";
 import { useDoctorCode, hasDoctorCode } from "../../auth-doctor";
 import { useAuth } from "../../auth";
 import { PasswordInput } from "./PasswordInput";
+import { userRoles } from "../../users";
 
 // Shared doctor-code unlock screen (RFD §5). `pageKey`
 // is the per-page unlock slot; `page` names the gated screen in copy and test ids.
@@ -16,7 +17,8 @@ export function CodeGate({ pageKey, page, testId }: { pageKey: string; page: str
 
   // Fail closed: only doctors may provision or enter the code. Without this a
   // non-doctor reaching the gate before any code exists could set one themselves.
-  if ((currentUser?.role ?? "doctor") !== "doctor") {
+  // A user may hold several roles, so any doctor assignment qualifies.
+  if (!userRoles(currentUser).includes("doctor")) {
     return (
       <div className="mx-auto mt-16 max-w-sm" data-testid={testId}>
         <Card className="p-6">

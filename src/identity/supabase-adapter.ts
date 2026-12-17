@@ -27,6 +27,8 @@ import type { Role, WWWUser } from "../users";
 const STEP_UP_MAX_AGE_MS = 8 * 3600_000;
 const MFA_METHODS = new Set(["totp", "webauthn"]);
 
+const VALID_ROLES = new Set(["doctor", "nurse", "reception", "admin", "lab"]);
+
 const REVOKED_MESSAGE = "Account access has been revoked. Contact an administrator.";
 const NO_PROFILE_MESSAGE =
   "No staff profile is linked to this account. Contact an administrator.";
@@ -44,12 +46,16 @@ interface ProfileRow {
   disabled_at: string | null;
 }
 
-function toUser(profile: ProfileRow, email: string): WWWUser {
+function toUser(profile: ProfileRow, email: string, roleKeys: Role[]): WWWUser {
   const name = profile.full_name?.trim() || email || "Staff member";
+  // The server unions every active assignment; keep the legacy column as the
+  // primary role so single-role records still order predictably.
+  const roles = roleKeys.length ? roleKeys : [profile.role];
   return {
     id: profile.id,
     name,
     role: profile.role,
+    roles,
     initials:
       name
         .split(/\s+/)
@@ -57,6 +63,18 @@ function toUser(profile: ProfileRow, email: string): WWWUser {
         .map((part) => part[0]?.toUpperCase() ?? "")
         .join("") || email.slice(0, 2).toUpperCase(),
   };
+}
+
+/**
+ * Every role the user currently holds, read from active, unrevoked assignments
+ * in the workspace. Falls back to [] on error so a lookup failure degrades to
+ * the legacy single role instead of blocking sign-in.
+ */
+async function loadRoleKeys(): Promise<Role[]> {
+  const client = requireSupabase();
+  const { data, error } = await client.rpc("current_role_keys");
+  if (error) return [];
+  return Array.isArray(data) ? (data as string[]).filter((key): key is Role => VALID_ROLES.has(key)) : [];
 }
 
 async function loadProfile(
@@ -104,7 +122,8 @@ async function evaluate(session: Session | null): Promise<AdapterOutcome> {
   if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
     return { kind: "mfa", email };
   }
-  return { kind: "active", user: toUser(profile, email), email };
+  const roleKeys = await loadRoleKeys();
+  return { kind: "active", user: toUser(profile, email, roleKeys), email };
 }
 
 async function restore(): Promise<AdapterOutcome> {

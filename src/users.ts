@@ -8,18 +8,21 @@ export type Role = "doctor" | "nurse" | "reception" | "admin" | "lab";
 export interface WWWUser {
   id: string;
   name: string;
+  /** Legacy/primary role column. Prefer `roles` for access decisions. */
   role: Role;
+  /** Every active role assigned to this user. A user may hold several. */
+  roles: Role[];
   initials: string;
 }
 
 // ponytail: hardcoded directory until backend identity exists; passwords not
 // checked (demo). Server auth replaces this wholesale.
 export const USERS: WWWUser[] = [
-  { id: "PHY-0142", name: "Dr. Sarah Chen", role: "doctor", initials: "SC" },
-  { id: "NUR-0307", name: "Nurse Patel", role: "nurse", initials: "NP" },
-  { id: "RCP-0101", name: "Ana Reyes", role: "reception", initials: "AR" },
-  { id: "ADM-0001", name: "Facility Admin", role: "admin", initials: "FA" },
-  { id: "LAB-0022", name: "Lab Tech Osei", role: "lab", initials: "LO" },
+  { id: "PHY-0142", name: "Dr. Sarah Chen", role: "doctor", roles: ["doctor"], initials: "SC" },
+  { id: "NUR-0307", name: "Nurse Patel", role: "nurse", roles: ["nurse"], initials: "NP" },
+  { id: "RCP-0101", name: "Ana Reyes", role: "reception", roles: ["reception"], initials: "AR" },
+  { id: "ADM-0001", name: "Facility Admin", role: "admin", roles: ["admin"], initials: "FA" },
+  { id: "LAB-0022", name: "Lab Tech Osei", role: "lab", roles: ["lab"], initials: "LO" },
 ];
 
 /** Which nav destinations each role may see (RFD §2.2 access levels) */
@@ -32,9 +35,25 @@ export const ROLE_ROUTES: Record<Role, string[]> = {
 };
 
 export function canAccess(role: Role, pathname: string): boolean {
-  const allowed = ROLE_ROUTES[role];
+  return canAccessRoles([role], pathname);
+}
+
+/**
+ * A user may hold several roles; access is the union of what each role allows,
+ * mirroring the server, where `role_allows` checks every active role key.
+ */
+export function canAccessRoles(roles: readonly Role[], pathname: string): boolean {
   if (pathname === "/") return true;
-  return allowed.some((r) => r !== "/" && pathname.startsWith(r));
+  return roles.some((role) =>
+    (ROLE_ROUTES[role] ?? []).some((r) => r !== "/" && pathname.startsWith(r))
+  );
+}
+
+/** The roles for a user, tolerating older records that only carry `role`. */
+export function userRoles(user: { role: string; roles?: readonly string[] } | null | undefined): Role[] {
+  if (!user) return [];
+  if (user.roles?.length) return user.roles as Role[];
+  return [user.role as Role];
 }
 
 // ============================================================================
@@ -179,6 +198,7 @@ export function accountToUser(acc: Account): WWWUser {
     id: acc.id,
     name: acc.name,
     role: acc.role,
+    roles: [acc.role],
     initials: acc.name
       .split(/\s+/)
       .slice(0, 2)

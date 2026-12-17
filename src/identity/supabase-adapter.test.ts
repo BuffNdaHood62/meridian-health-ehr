@@ -13,7 +13,7 @@ const session = {
   user: { id: "user-1", email: "jane@example.org" },
 };
 
-function clientWithProfile(profile: Record<string, unknown> | null) {
+function clientWithProfile(profile: Record<string, unknown> | null, roleKeys: string[] = []) {
   return {
     auth: {
       signUp: vi.fn(),
@@ -26,6 +26,7 @@ function clientWithProfile(profile: Record<string, unknown> | null) {
         }),
       },
     },
+    rpc: vi.fn().mockResolvedValue({ data: roleKeys, error: null }),
     from: vi.fn(() => ({
       select: vi.fn(() => ({
         eq: vi.fn(() => ({
@@ -120,5 +121,45 @@ describe("SupabaseIdentityAdapter signup", () => {
     expect(outcome).toMatchObject({ kind: "error" });
     expect(outcome).toHaveProperty("message", expect.stringMatching(/not active/i));
     expect(client.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("carries every active role assignment on the signed-in user", async () => {
+    const client = clientWithProfile(
+      { id: "user-1", full_name: "Jane Doe", role: "nurse", verified: true, disabled_at: null },
+      ["nurse", "doctor"],
+    );
+    client.auth.signInWithPassword.mockResolvedValue({ data: { session }, error: null });
+    mocks.requireSupabase.mockReturnValue(client);
+
+    const outcome = await createSupabaseIdentityAdapter().signIn(
+      "jane@example.org",
+      "longenough12",
+    );
+
+    expect(outcome).toMatchObject({
+      kind: "active",
+      user: { role: "nurse", roles: ["nurse", "doctor"] },
+    });
+    expect(client.rpc).toHaveBeenCalledWith("current_role_keys");
+  });
+
+  it("falls back to the legacy role when the role lookup fails", async () => {
+    const client = clientWithProfile({
+      id: "user-1",
+      full_name: "Jane Doe",
+      role: "reception",
+      verified: true,
+      disabled_at: null,
+    });
+    client.rpc.mockResolvedValue({ data: null, error: { message: "boom" } });
+    client.auth.signInWithPassword.mockResolvedValue({ data: { session }, error: null });
+    mocks.requireSupabase.mockReturnValue(client);
+
+    const outcome = await createSupabaseIdentityAdapter().signIn(
+      "jane@example.org",
+      "longenough12",
+    );
+
+    expect(outcome).toMatchObject({ kind: "active", user: { role: "reception", roles: ["reception"] } });
   });
 });

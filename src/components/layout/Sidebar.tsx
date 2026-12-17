@@ -3,6 +3,7 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { LogOut, ShieldCheck, X, UserPlus } from "lucide-react";
 import { navItems } from "./nav";
 import { useAuth } from "../../auth";
+import { canAccessRoles, userRoles } from "../../users";
 import { Avatar } from "../ui/Avatar";
 import { WwwLogo } from "../ui/WwwLogo";
 import { cn } from "../../utils/cn";
@@ -16,6 +17,8 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { logout, currentUser } = useAuth();
+  // Access is the union of every role the user holds, matching the server.
+  const roles = userRoles(currentUser);
 
   // Escape closes the overlay drawer
   useEffect(() => {
@@ -75,7 +78,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             WWW Clinical Workspace
           </p>
-          {navItems.map((item) => {
+          {navItems.filter((item) => roles.length === 0 || canAccessRoles(roles, item.to)).map((item) => {
             const active = isActive(item.to, item.match, pathname);
             const Icon = item.icon;
             return (

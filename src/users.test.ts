@@ -3,6 +3,8 @@ import {
   signupAccount,
   verifyCredentials,
   findAccountByEmail,
+  canAccessRoles,
+  userRoles,
   type Account,
 } from "./users";
 
@@ -81,5 +83,18 @@ describe("findAccountByEmail", () => {
   it("is case-insensitive", async () => {
     await signupAccount({ name: "Jane Doe", email: "Jane@B.co", role: "doctor", password: "longenough12" });
     expect(findAccountByEmail("jane@b.co")?.email).toBe("jane@b.co");
+  });
+});
+
+describe("multi-role access", () => {
+  it("grants access when any held role permits the route", () => {
+    expect(canAccessRoles(["reception", "nurse"], "/history")).toBe(true); // nurse -> history
+    expect(canAccessRoles(["reception"], "/history")).toBe(false);
+  });
+
+  it("resolves roles from a user, falling back to the single role", () => {
+    expect(userRoles({ role: "doctor", roles: ["doctor", "admin"] })).toEqual(["doctor", "admin"]);
+    expect(userRoles({ role: "nurse" })).toEqual(["nurse"]);
+    expect(userRoles(null)).toEqual([]);
   });
 });

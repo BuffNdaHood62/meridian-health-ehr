@@ -15,7 +15,7 @@ import { useAuth } from "../auth";
 import { cn } from "../utils/cn";
 import { listAudit, type AuditEntry } from "../utils/audit";
 import { formatDateTime } from "../utils/format";
-import { passwordProblem, type Role } from "../users";
+import { passwordProblem, userRoles, type Role } from "../users";
 import {
   approveProfileAsRole, assignRoleSlot, createRoleSlot, listTeamMembers,
   revokeRoleAssignment, suspendTeamMember, type TeamSnapshot,
@@ -51,7 +51,9 @@ export default function Settings() {
     logout, currentUser: liveUser, mode, checkMfa, enrollMfa, verifyMfaEnrollment, changePassword,
   } = useAuth();
   const name = liveUser?.name ?? currentUser.name;
+  const roles = userRoles(liveUser ?? currentUser);
   const role = liveUser?.role ?? currentUser.role;
+  const isAdmin = roles.includes("admin");
   const id = liveUser?.id ?? currentUser.id;
   const initials = liveUser?.initials ?? currentUser.initials;
   const auditStats = useMemo(() => {
@@ -176,7 +178,7 @@ export default function Settings() {
                 <Avatar initials={initials} color="#13726c" size="xl" />
                 <div>
                   <p className="text-base font-bold text-slate-900">{name}</p>
-                  <p className="text-sm text-slate-500">{role}</p>
+                  <p className="text-sm text-slate-500" data-testid="settings-roles">{roles.join(" · ") || role}</p>
                   <p className="mt-1 text-xs text-slate-400">Photo upload is not in this build.</p>
                 </div>
               </div>
@@ -363,7 +365,7 @@ export default function Settings() {
           </Card>
 
           {/* Team administration (live admins only; server re-checks every RPC) */}
-          {mode === "supabase" && liveUser?.role === "admin" && <TeamAdminPanel />}
+          {mode === "supabase" && isAdmin && <TeamAdminPanel />}
 
           {/* Clinical preferences */}
           <Card>
