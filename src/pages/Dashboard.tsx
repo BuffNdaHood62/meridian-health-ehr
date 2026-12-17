@@ -8,6 +8,7 @@ import { ErrorNote } from "../components/ui/ErrorNote";
 import { ConsentSection } from "../components/ConsentSection";
 import { WwwLogo } from "../components/ui/WwwLogo";
 import { loadPatients, useAsync } from "../data/api";
+import { useAuth } from "../auth";
 import type { Patient, MedicalReviewEntry, ClinicalConsent } from "../types";
 import { addMedicalReview } from "../utils/medicalReviews";
 import { registerReviewAsVisit } from "../utils/wwwRecords";
@@ -248,6 +249,10 @@ function VitalInput({
 
 export default function Dashboard() {
   const { data: patients, error: patientsError } = useAsync(loadPatients, []);
+  const { currentUser } = useAuth();
+  const fullName = currentUser?.name ?? "";
+  const parts = fullName.trim().split(/\s+/);
+  const firstName = parts.find((w) => !/^(dr|nurse|prof|mr|mrs|ms)\.?$/i.test(w)) || parts[0] || "Doctor";
 
   const hour = new Date().getHours();
   const dayPart = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
@@ -275,7 +280,7 @@ export default function Dashboard() {
             Wellness with Writingale
           </span>
         }
-        subtitle={`Good ${dayPart}, Doctor — clinical overview for ${todayLabel}.`}
+        subtitle={`Good ${dayPart}, ${firstName} — clinical overview for ${todayLabel}.`}
       />
 
       {/* Intake slots */}

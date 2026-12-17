@@ -12,7 +12,7 @@ Deterministic helpers: record export, demo localStorage stores, auditing, format
 - `dom.ts` — `node(doc, tag, text, style)`: the only DOM-construction primitive; safe by construction.
 - `audit.ts` — `action: "create" | "update" | "delete" | "unlock" | "sign" | "administer" | "export" | "read"`. Exports are `export`, not `read`; don't fold new actions into existing ones.
 - `crypto.ts` — SHA-256 over the doctor code for the per-page view lock. It is a hash for lookup, **not** encryption of content (ADR-0002); no wording here or in UI may claim otherwise.
-- Demo stores (`wwwRecords.ts`, `demographics.ts`, `medicalReviews.ts`, `appointments.ts`, `labEntries.ts`) — localStorage-backed, seeded from mock fixtures, append-only where the record is clinical. These hold PHI-shaped data on the device; the server-side registry (migration 0007 + its RPCs) is the target, and the client must be purged after capture (R-04/R-13).
+- Demo stores (`wwwRecords.ts`, `demographics.ts`, `medicalReviews.ts`, `appointments.ts`) — localStorage-backed, seeded from mock fixtures, append-only where the record is clinical. These hold PHI-shaped data on the device; the server-side registry (migration 0007 + its RPCs) is the target, and the client must be purged after capture (R-04/R-13).
 - `format.ts` — date/number formatting and `toneTextClass` (vitals tone → Tailwind classes). Pages reuse, never re-branch.
 - `cn.ts` — class merge primitive.
 - `share.ts` — one-time/expiring share tokens; the redeem path runs as `anon`, so migration 0007 deliberately keeps anon `USAGE` on the schema.

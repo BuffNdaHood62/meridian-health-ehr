@@ -1,7 +1,6 @@
 import {
   LayoutDashboard,
   Users,
-  FlaskConical,
   History,
   MessageSquare,
   Settings,
@@ -23,7 +22,6 @@ export const navItems: NavItem[] = [
     icon: Users,
     match: (p) => p.startsWith("/clients"),
   },
-  { label: "Lab Results", to: "/labs", icon: FlaskConical },
   { label: "Medical History", to: "/history", icon: History },
   { label: "Messages", to: "/messages", icon: MessageSquare },
   { label: "Settings", to: "/settings", icon: Settings },

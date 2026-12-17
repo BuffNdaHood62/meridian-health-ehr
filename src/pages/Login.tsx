@@ -68,7 +68,7 @@ export default function Login() {
           </div>
           <div className="grid grid-cols-2 gap-4 max-w-md">
             {[
-              { icon: Activity, label: "Vitals & lab results" },
+              { icon: Activity, label: "Vitals on every visit" },
               { icon: HeartPulse, label: "CPOE with safety checks" },
               { icon: ShieldCheck, label: "Role-scoped record access" },
               { icon: Fingerprint, label: "Doctor code per screen" },

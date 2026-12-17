@@ -26,12 +26,12 @@ describe("default chart tab preference", () => {
   });
 
   it("round-trips the chosen tab", () => {
-    expect(saveDefaultChartTab("Labs")).toBe(true);
-    expect(getDefaultChartTab()).toBe("Labs");
+    expect(saveDefaultChartTab("Medications")).toBe(true);
+    expect(getDefaultChartTab()).toBe("Medications");
   });
 
   it("only offers tabs that exist on the chart", () => {
-    for (const tab of ["Overview", "Vitals", "Medications", "Labs"]) {
+    for (const tab of ["Overview", "Vitals", "Medications"]) {
       expect(CHART_TAB_NAMES).toContain(tab);
     }
   });

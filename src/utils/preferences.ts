@@ -9,7 +9,7 @@
 
 /** Chart tabs a clinician can choose to open first. PatientDetail.tsx renders
  * a panel per name, so adding one here without a panel gives a blank tab. */
-export const CHART_TAB_NAMES = ["Overview", "Vitals", "Medications", "Labs", "History", "Notes"] as const;
+export const CHART_TAB_NAMES = ["Overview", "Vitals", "Medications", "History", "Notes"] as const;
 
 const DEFAULT_CHART_TAB_KEY = "www-default-chart-tab";
 

@@ -9,7 +9,6 @@ import Signup from "./pages/Signup";
 import DemoPicker from "./pages/DemoPicker";
 import Dashboard from "./pages/Dashboard";
 import Clients from "./pages/Clients";
-import LabResults from "./pages/LabResults";
 import MedicalHistory from "./pages/MedicalHistory";
 import Messages from "./pages/Messages";
 import Settings from "./pages/Settings";
@@ -45,7 +44,6 @@ export default function App() {
               <Route path="clients" element={<Clients />} />
               <Route path="patients" element={<Navigate to="/clients" replace />} />
               <Route path="patients/:id" element={<Navigate to="/clients" replace />} />
-              <Route path="labs" element={<LabResults />} />
               <Route path="history" element={<MedicalHistory />} />
               <Route path="beneficiary-records" element={<Navigate to="/clients" replace />} />
               <Route path="messages" element={<Messages />} />

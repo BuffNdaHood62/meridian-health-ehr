@@ -4,8 +4,8 @@ import { appendAudit } from "./utils/audit";
 
 // ============================================================================
 // Doctor-code gate (RFD §5) — per-page, session-scoped unlock for sensitive
-// screens (Lab Results, Medical History). Unlocking one page does NOT
-// open the others (spec 2026-09-28: "the lab results page is not encrypted").
+// screens (Medical History). Unlocking one page does NOT open the others
+// (spec 2026-09-28: "the lab results page is not encrypted").
 // ponytail: code hash stored in localStorage; server-side auth replaces this
 // in production. 5 wrong attempts → 15-minute lockout, per RFD AC-7.
 // Idle auto-lock (15m) intentionally removed — sessions stay open until the

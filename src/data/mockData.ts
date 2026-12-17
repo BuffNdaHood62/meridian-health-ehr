@@ -100,16 +100,6 @@ export const patients: Patient[] = [
       { id: "m4", name: "Heparin", dose: "5000 units", route: "SC", frequency: "Q8H", status: "Hold", startDate: "2026-01-09", prescribedBy: "Dr. Sarah Chen", class: "Anticoagulant" },
       { id: "m5", name: "Acetaminophen", dose: "650 mg", route: "PO", frequency: "Q6H PRN", status: "Active", startDate: "2026-01-08", prescribedBy: "Dr. Sarah Chen", class: "Analgesic" },
     ],
-    labs: [
-      { id: "l1", name: "White Blood Cell", value: "18.4", unit: "K/uL", range: "4.0-11.0", flag: "Critical", category: "Hematology", collected: "2026-01-10T06:00" },
-      { id: "l2", name: "Hemoglobin", value: "10.1", unit: "g/dL", range: "13.5-17.5", flag: "Low", category: "Hematology", collected: "2026-01-10T06:00" },
-      { id: "l3", name: "Lactate", value: "3.2", unit: "mmol/L", range: "0.5-2.0", flag: "High", category: "Chemistry", collected: "2026-01-10T06:00" },
-      { id: "l4", name: "Creatinine", value: "1.9", unit: "mg/dL", range: "0.7-1.3", flag: "High", category: "Chemistry", collected: "2026-01-10T06:00" },
-      { id: "l5", name: "Sodium", value: "136", unit: "mmol/L", range: "135-145", flag: "Normal", category: "Chemistry", collected: "2026-01-10T06:00" },
-      { id: "l6", name: "Troponin I", value: "0.08", unit: "ng/mL", range: "<0.04", flag: "High", category: "Chemistry", collected: "2026-01-10T06:00" },
-      { id: "l7", name: "Platelets", value: "152", unit: "K/uL", range: "150-400", flag: "Normal", category: "Hematology", collected: "2026-01-10T06:00" },
-      { id: "l8", name: "INR", value: "1.1", unit: "", range: "0.8-1.2", flag: "Normal", category: "Coagulation", collected: "2026-01-10T06:00" },
-    ],
     vitals: genVitals(11, 16),
     history: [
       { id: "h1", date: "2026-01-08", title: "Hospital Admission — Septic Shock", type: "Visit", description: "Admitted to ICU via ED with fever, hypotension and suspected pneumonia. Started on broad-spectrum antibiotics.", provider: "Dr. Sarah Chen" },
@@ -159,14 +149,6 @@ export const patients: Patient[] = [
       { id: "m3", name: "Clopidogrel", dose: "75 mg", route: "PO", frequency: "QD", status: "Active", startDate: "2026-01-09", prescribedBy: "Dr. Sarah Chen", class: "Antiplatelet" },
       { id: "m4", name: "Metoprolol", dose: "25 mg", route: "PO", frequency: "BID", status: "Active", startDate: "2026-01-09", prescribedBy: "Dr. Sarah Chen", class: "Beta-blocker" },
     ],
-    labs: [
-      { id: "l1", name: "Troponin I", value: "0.32", unit: "ng/mL", range: "<0.04", flag: "High", category: "Chemistry", collected: "2026-01-10T05:00" },
-      { id: "l2", name: "Total Cholesterol", value: "232", unit: "mg/dL", range: "<200", flag: "High", category: "Chemistry", collected: "2026-01-10T05:00" },
-      { id: "l3", name: "LDL", value: "158", unit: "mg/dL", range: "<100", flag: "High", category: "Chemistry", collected: "2026-01-10T05:00" },
-      { id: "l4", name: "HDL", value: "42", unit: "mg/dL", range: ">40", flag: "Normal", category: "Chemistry", collected: "2026-01-10T05:00" },
-      { id: "l5", name: "Glucose", value: "118", unit: "mg/dL", range: "70-99", flag: "High", category: "Chemistry", collected: "2026-01-10T05:00" },
-      { id: "l6", name: "Hemoglobin", value: "13.2", unit: "g/dL", range: "12.0-15.5", flag: "Normal", category: "Hematology", collected: "2026-01-10T05:00" },
-    ],
     vitals: genVitals(27, 16),
     history: [
       { id: "h1", date: "2026-01-09", title: "Hospital Admission — NSTEMI", type: "Visit", description: "Admitted with non-ST elevation myocardial infarction. Cardiac cath scheduled. Started on dual antiplatelet therapy.", provider: "Dr. Sarah Chen" },
@@ -207,11 +189,6 @@ export const patients: Patient[] = [
     medications: [
       { id: "m1", name: "Sertraline", dose: "50 mg", route: "PO", frequency: "QD", status: "Active", startDate: "2025-09-01", prescribedBy: "Dr. Sarah Chen", class: "SSRI" },
       { id: "m2", name: "Loratadine", dose: "10 mg", route: "PO", frequency: "QD PRN", status: "Active", startDate: "2024-04-10", prescribedBy: "Dr. Alan Frye", class: "Antihistamine" },
-    ],
-    labs: [
-      { id: "l1", name: "Complete Blood Count", value: "Normal", unit: "", range: "—", flag: "Normal", category: "Hematology", collected: "2025-12-12T09:00" },
-      { id: "l2", name: "Comprehensive Metabolic Panel", value: "Normal", unit: "", range: "—", flag: "Normal", category: "Chemistry", collected: "2025-12-12T09:00" },
-      { id: "l3", name: "TSH", value: "2.1", unit: "uIU/mL", range: "0.4-4.0", flag: "Normal", category: "Endocrinology", collected: "2025-12-12T09:00" },
     ],
     vitals: genVitals(33, 6),
     history: [
@@ -258,13 +235,6 @@ export const patients: Patient[] = [
       { id: "m2", name: "Metformin", dose: "1000 mg", route: "PO", frequency: "BID", status: "Active", startDate: "2023-06-10", prescribedBy: "Dr. Sarah Chen", class: "Antidiabetic" },
       { id: "m3", name: "Lisinopril", dose: "20 mg", route: "PO", frequency: "QD", status: "Active", startDate: "2023-06-10", prescribedBy: "Dr. Sarah Chen", class: "ACE inhibitor" },
     ],
-    labs: [
-      { id: "l1", name: "Hemoglobin A1c", value: "9.4", unit: "%", range: "<5.7", flag: "Critical", category: "Endocrinology", collected: "2026-01-10T07:00" },
-      { id: "l2", name: "Glucose", value: "312", unit: "mg/dL", range: "70-99", flag: "Critical", category: "Chemistry", collected: "2026-01-10T07:00" },
-      { id: "l3", name: "Ketones", value: "Positive", unit: "", range: "Negative", flag: "High", category: "Chemistry", collected: "2026-01-10T07:00" },
-      { id: "l4", name: "Potassium", value: "5.4", unit: "mmol/L", range: "3.5-5.0", flag: "High", category: "Chemistry", collected: "2026-01-10T07:00" },
-      { id: "l5", name: "pH", value: "7.28", unit: "", range: "7.35-7.45", flag: "Low", category: "Chemistry", collected: "2026-01-10T07:00" },
-    ],
     vitals: genVitals(41, 14),
     history: [
       { id: "h1", date: "2026-01-10", title: "ED Visit — Diabetic Ketoacidosis", type: "Visit", description: "Presented with nausea, vomiting, fruity breath. Glucose 312, ketones positive, pH 7.28. DKA protocol, admitted to observation.", provider: "Dr. Sarah Chen" },
@@ -307,11 +277,6 @@ export const patients: Patient[] = [
     medications: [
       { id: "m1", name: "Lisinopril", dose: "20 mg", route: "PO", frequency: "QD", status: "Active", startDate: "2019-05-01", prescribedBy: "Dr. Alan Frye", class: "ACE inhibitor" },
       { id: "m2", name: "Atorvastatin", dose: "20 mg", route: "PO", frequency: "QD", status: "Active", startDate: "2019-05-01", prescribedBy: "Dr. Alan Frye", class: "Statin" },
-    ],
-    labs: [
-      { id: "l1", name: "Complete Blood Count", value: "Normal", unit: "", range: "—", flag: "Normal", category: "Hematology", collected: "2026-01-05T08:00" },
-      { id: "l2", name: "Creatinine", value: "1.0", unit: "mg/dL", range: "0.7-1.3", flag: "Normal", category: "Chemistry", collected: "2026-01-05T08:00" },
-      { id: "l3", name: "Hemoglobin A1c", value: "5.6", unit: "%", range: "<5.7", flag: "Normal", category: "Endocrinology", collected: "2026-01-05T08:00" },
     ],
     vitals: genVitals(58, 6),
     history: [
@@ -360,12 +325,6 @@ export const patients: Patient[] = [
       { id: "m3", name: "Donepezil", dose: "10 mg", route: "PO", frequency: "QD", status: "Active", startDate: "2023-03-15", prescribedBy: "Dr. Sarah Chen", class: "Cholinesterase inhibitor" },
       { id: "m4", name: "Amlodipine", dose: "5 mg", route: "PO", frequency: "QD", status: "Active", startDate: "2021-06-01", prescribedBy: "Dr. Alan Frye", class: "CCB" },
     ],
-    labs: [
-      { id: "l1", name: "Sodium", value: "133", unit: "mmol/L", range: "135-145", flag: "Low", category: "Chemistry", collected: "2026-01-10T04:00" },
-      { id: "l2", name: "Creatinine", value: "1.4", unit: "mg/dL", range: "0.6-1.1", flag: "High", category: "Chemistry", collected: "2026-01-10T04:00" },
-      { id: "l3", name: "Hemoglobin", value: "11.0", unit: "g/dL", range: "12.0-15.5", flag: "Low", category: "Hematology", collected: "2026-01-10T04:00" },
-      { id: "l4", name: "PT/INR", value: "1.0", unit: "", range: "0.8-1.2", flag: "Normal", category: "Coagulation", collected: "2026-01-10T04:00" },
-    ],
     vitals: genVitals(64, 12),
     history: [
       { id: "h1", date: "2026-01-10", title: "Hospital Admission — Acute Ischemic Stroke", type: "Visit", description: "83F with sudden right-sided weakness and aphasia, onset 90 min prior. Outside thrombolytic window; admitted for stroke workup and rehab planning.", provider: "Dr. Sarah Chen" },
@@ -409,10 +368,6 @@ export const patients: Patient[] = [
       { id: "m1", name: "Epinephrine Auto-injector", dose: "0.15 mg", route: "IM", frequency: "PRN", status: "Active", startDate: "2022-08-01", prescribedBy: "Dr. Sarah Chen", class: "Emergency" },
       { id: "m2", name: "Cetirizine", dose: "5 mg", route: "PO", frequency: "QD PRN", status: "Active", startDate: "2023-02-01", prescribedBy: "Dr. Sarah Chen", class: "Antihistamine" },
     ],
-    labs: [
-      { id: "l1", name: "Complete Blood Count", value: "Normal", unit: "", range: "—", flag: "Normal", category: "Hematology", collected: "2025-11-01T10:00" },
-      { id: "l2", name: "Lead Screen", value: "<3.5", unit: "ug/dL", range: "<3.5", flag: "Normal", category: "Chemistry", collected: "2025-11-01T10:00" },
-    ],
     vitals: genVitals(72, 4),
     history: [
       { id: "h1", date: "2025-11-01", title: "Well-Child Visit (Age 6)", type: "Visit", description: "Routine check-up, growth on track, developmental milestones met.", provider: "Dr. Sarah Chen" },
@@ -451,11 +406,6 @@ export const patients: Patient[] = [
     medications: [
       { id: "m1", name: "Levothyroxine", dose: "75 mcg", route: "PO", frequency: "QD", status: "Active", startDate: "2022-10-01", prescribedBy: "Dr. Sarah Chen", class: "Thyroid hormone" },
       { id: "m2", name: "Oral Contraceptive", dose: "1 tab", route: "PO", frequency: "QD", status: "Active", startDate: "2023-01-15", prescribedBy: "Dr. Sarah Chen", class: "Hormonal" },
-    ],
-    labs: [
-      { id: "l1", name: "TSH", value: "2.8", unit: "uIU/mL", range: "0.4-4.0", flag: "Normal", category: "Endocrinology", collected: "2025-12-20T09:00" },
-      { id: "l2", name: "Free T4", value: "1.2", unit: "ng/dL", range: "0.9-1.7", flag: "Normal", category: "Endocrinology", collected: "2025-12-20T09:00" },
-      { id: "l3", name: "Complete Blood Count", value: "Normal", unit: "", range: "—", flag: "Normal", category: "Hematology", collected: "2025-12-20T09:00" },
     ],
     vitals: genVitals(83, 4),
     history: [

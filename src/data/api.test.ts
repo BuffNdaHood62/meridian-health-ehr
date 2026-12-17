@@ -20,7 +20,6 @@ describe("data layer in demo mode", () => {
     expect(patients).toHaveLength(mockPatients.length);
     for (const p of patients) {
       expect(Array.isArray(p.medications)).toBe(true);
-      expect(Array.isArray(p.labs)).toBe(true);
     }
   });
 

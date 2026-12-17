@@ -103,7 +103,6 @@ function assemblePatient(p: PatientRow, children: ChildRow[]): Patient {
     initials: `${(p.first_name?.[0] ?? "")}${(p.last_name?.[0] ?? "")}`.toUpperCase(),
     allergies: (byTable.allergies ?? []).map((a) => ({ id: a.id, substance: a.substance ?? "", reaction: a.reaction ?? "", severity: a.severity ?? "Mild", noted: a.noted ?? "" })),
     medications: (byTable.medications ?? []).map((m) => ({ id: m.id, name: m.name ?? "", dose: m.dose ?? "", route: m.route ?? "", frequency: m.frequency ?? "", status: m.status ?? "Active", startDate: m.start_date ?? "", prescribedBy: m.prescribed_by ?? "", class: m.class ?? "" })),
-    labs: (byTable.labs ?? []).map((l) => ({ id: l.id, name: l.name ?? "", value: l.value ?? "", unit: l.unit ?? "", range: l.range ?? "", flag: l.flag ?? "Normal", category: l.category ?? "Hematology", collected: l.collected ?? "" })),
     vitals: (byTable.vitals ?? []).map((v) => ({ id: v.id, timestamp: v.recorded_at ?? "", temp: v.temp ?? 0, hr: v.hr ?? 0, bpSys: v.bp_sys ?? 0, bpDia: v.bp_dia ?? 0, rr: v.rr ?? 0, spo2: v.spo2 ?? 0, pain: v.pain ?? 0 })),
     history: (byTable.history ?? []).map((h) => ({ id: h.id, date: h.event_date ?? "", title: h.title ?? "", type: h.type ?? "Visit", description: h.description ?? "", provider: h.provider ?? "" })),
     notes: (byTable.notes ?? []).map((n) => ({ id: n.id, date: n.note_date ?? "", author: n.author ?? "", role: n.author_role ?? "", type: n.note_type ?? "Progress", content: n.content ?? "" })),
@@ -118,7 +117,7 @@ function assemblePatient(p: PatientRow, children: ChildRow[]): Patient {
 // Fetch the six clinical child tables, optionally scoped to one patient.
 // Each row is tagged with its table name so assemblePatient can bucket them.
 async function fetchChildRows(patientId?: string): Promise<ChildRow[]> {
-  const tables = ["allergies", "medications", "labs", "vitals", "history", "notes"] as const;
+  const tables = ["allergies", "medications", "vitals", "history", "notes"] as const;
   const buckets = await Promise.all(
     tables.map(async (t) => {
       const base = supabase.from(t).select("*");

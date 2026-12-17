@@ -34,17 +34,6 @@ export interface Medication {
   class: string;
 }
 
-export interface LabResult {
-  id: string;
-  name: string;
-  value: string;
-  unit: string;
-  range: string;
-  flag: "Normal" | "High" | "Low" | "Critical";
-  category: "Hematology" | "Chemistry" | "Coagulation" | "Microbiology" | "Endocrinology";
-  collected: string;
-}
-
 export interface VitalReading {
   id: string;
   timestamp: string;
@@ -100,7 +89,6 @@ export interface Patient {
   initials: string;
   allergies: Allergy[];
   medications: Medication[];
-  labs: LabResult[];
   vitals: VitalReading[];
   history: HistoryEvent[];
   notes: ClinicalNote[];
