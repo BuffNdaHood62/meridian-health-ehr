@@ -59,6 +59,7 @@ declare
   v_first jsonb;
   v_second jsonb;
   v_count integer;
+  v_last text;
 begin
   select public.create_record_month(2026, 1)->>'id' into v_month;
   select public.create_record_folder(v_month, 'Visit Probe', null, 15)->>'id' into v_folder;
@@ -94,6 +95,17 @@ begin
 
   select jsonb_array_length(public.list_record_visits(v_folder, v_membership)) into v_count;
   if v_count <> 1 then raise exception 'EXPECTED_ONE_VISIT, got %', v_count; end if;
+
+  select coalesce((entries.item->>'measurement_count')::integer, 0), entries.item->>'last_measurement_at'
+    into v_count, v_last
+    from jsonb_array_elements(public.list_record_beneficiaries(v_folder)) as entries(item)
+   where entries.item->>'membership_id' = v_membership::text;
+  if v_count <> 1 then
+    raise exception 'EXPECTED_VISIT_VITALS_READING_COUNT, got %', v_count;
+  end if;
+  if v_last is null or v_last not like '2026-01-12%' then
+    raise exception 'EXPECTED_VISIT_VITALS_LAST_READING, got %', v_last;
+  end if;
 end;
 $test$;
 

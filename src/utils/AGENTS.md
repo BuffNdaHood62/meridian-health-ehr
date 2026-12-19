@@ -13,6 +13,7 @@ Deterministic helpers: record export, demo localStorage stores, auditing, format
 - `audit.ts` — `action: "create" | "update" | "delete" | "unlock" | "sign" | "administer" | "export" | "read"`. Exports are `export`, not `read`; don't fold new actions into existing ones.
 - `crypto.ts` — SHA-256 over the doctor code for the per-page view lock. It is a hash for lookup, **not** encryption of content (ADR-0002); no wording here or in UI may claim otherwise.
 - Demo stores (`wwwRecords.ts`, `demographics.ts`, `medicalReviews.ts`, `appointments.ts`) — localStorage-backed, seeded from mock fixtures, append-only where the record is clinical. These hold PHI-shaped data on the device; the server-side registry (migration 0007 + its RPCs) is the target, and the client must be purged after capture (R-04/R-13).
+- `clinicalReadings.ts` — pure merge of `health_measurements` and clinical visits that carry at least one numeric vital into one newest-first reading list. This is what stops intake/import visits from showing as "0 readings"; keep the field mapping aligned with the SQL predicate in `list_record_beneficiaries`.
 - `format.ts` — date/number formatting and `toneTextClass` (vitals tone → Tailwind classes). Pages reuse, never re-branch.
 - `cn.ts` — class merge primitive.
 - `share.ts` — one-time/expiring share tokens; the redeem path runs as `anon`, so migration 0007 deliberately keeps anon `USAGE` on the schema.

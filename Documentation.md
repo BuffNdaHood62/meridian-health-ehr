@@ -4,6 +4,40 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-12-19 - Count clinical visit vitals as client readings
+
+Fixed the Clients screen continuing to show `0 readings` for clients whose
+vitals were recorded through unified intake or WWW visit import. Those writes
+store vitals on `clinical_visits`, while `list_record_beneficiaries` only
+counted `health_measurements`, so every member with intake-only observations
+looked empty even though the visit card displayed the vitals.
+
+- `src/utils/clinicalReadings.ts` (with tests) merges `health_measurements` and
+  clinical visits that contain at least one numeric vital into one newest-first
+  reading list. `Clients.tsx` uses it for the summary VitalCards and a renamed
+  "Reading history" card (health measurements remain editable; visit readings
+  are read-only and attributed to their clinical visit). The list count and
+  last-reading date come from the server RPC, so the forward migration updates
+  that shape without changing field names.
+- `supabase/migrations/20261219130000_count_visit_vitals_as_readings.sql`
+  replaces `list_record_beneficiaries` to sum both sources (only visits with a
+  numeric vital) and take the newest reading date across both, preserving the
+  existing entitlement/unlock checks and authenticated-only grants. **Applied
+  to `zdtaludwhxnjutosrnvi` on 2026-12-19** via `supabase db query --remote`
+  and recorded with `migration repair`; read-only checks confirmed the updated
+  body, `authenticated` execute, no `anon` execute, and the history row. The
+  rolled-back harness `supabase/tests/clinical_visits.sql` now asserts the
+  visit-vitals count/date returned by the RPC.
+
+Verification: `npm run test` (110 tests), `npx tsc --noEmit -p .`, targeted
+ESLint on changed TS files, `npm run build`, `npm run build:demo`, and browser
+checks of the built artifacts (production startup gate and demo Clients route).
+A read-only production query using the same lateral aggregation returned
+non-zero reading counts (including 2 for the client with two visits) before the
+migration was applied.
+
+---
+
 ## 2026-12-19 - Fix Clients record selection being dropped by URL sync
 
 Fixed a Clients screen glitch where clicking a client inside a folder briefly

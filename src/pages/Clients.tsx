@@ -28,6 +28,7 @@ import type {
   Beneficiary, ClinicalVisit, ClinicalVisitInput, WwwVisitEntry,
 } from "../types";
 import { formatDateTime } from "../utils/format";
+import { buildClinicalReadings } from "../utils/clinicalReadings";
 import { buildRecordSelectionParams, recordSelectionKey } from "../utils/clientsSelection";
 import { ensureSeeded } from "../utils/wwwRecords";
 import { cn } from "../utils/cn";
@@ -136,6 +137,9 @@ export default function Clients() {
   const [accessOpen, setAccessOpen] = useState(false);
   const [logsOpen, setLogsOpen] = useState(false);
   const [logs, setLogs] = useState<RecordAccessLog[]>([]);
+
+  const readings = useMemo(() => buildClinicalReadings(measurements, visits), [measurements, visits]);
+  const latestReading = readings[0];
 
   const years = useMemo(
     () => Array.from(new Set([currentYear - 1, currentYear, currentYear + 1, ...months.map((month) => month.year)])).sort((a, b) => b - a),
@@ -1043,14 +1047,14 @@ export default function Clients() {
 
       {selectedBeneficiary && selectedFolder && (
         <>
-          {measurements[0] && (
+          {latestReading && (
             <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              <VitalCard label="Temperature" value={measurements[0].temperatureC?.toString() ?? "—"} unit="°C" icon={Activity} />
-              <VitalCard label="Weight" value={measurements[0].weightKg?.toString() ?? "—"} unit="kg" icon={Weight} />
-              <VitalCard label="Blood pressure" value={measurements[0].bpSystolic != null && measurements[0].bpDiastolic != null ? `${measurements[0].bpSystolic}/${measurements[0].bpDiastolic}` : "—"} unit="mmHg" icon={HeartPulse} />
-              <VitalCard label="SpO₂" value={measurements[0].spo2?.toString() ?? "—"} unit="%" icon={Droplets} />
-              <VitalCard label="Heart rate" value={measurements[0].heartRate?.toString() ?? "—"} unit="bpm" icon={Gauge} />
-              <VitalCard label="Last reading" value={formatDateTime(measurements[0].measuredAt).split(",")[0]} unit="" icon={Clock} />
+              <VitalCard label="Temperature" value={latestReading.temperatureC?.toString() ?? "—"} unit="°C" icon={Activity} />
+              <VitalCard label="Weight" value={latestReading.weightKg?.toString() ?? "—"} unit="kg" icon={Weight} />
+              <VitalCard label="Blood pressure" value={latestReading.bpSystolic != null && latestReading.bpDiastolic != null ? `${latestReading.bpSystolic}/${latestReading.bpDiastolic}` : "—"} unit="mmHg" icon={HeartPulse} />
+              <VitalCard label="SpO₂" value={latestReading.spo2?.toString() ?? "—"} unit="%" icon={Droplets} />
+              <VitalCard label="Heart rate" value={latestReading.heartRate?.toString() ?? "—"} unit="bpm" icon={Gauge} />
+              <VitalCard label="Last reading" value={formatDateTime(latestReading.readingAt).split(",")[0]} unit="" icon={Clock} />
             </div>
           )}
           <Card className="mb-5">
@@ -1083,34 +1087,40 @@ export default function Clients() {
             </div>
           </Card>
           <Card>
-            <CardHeader title="Measurement history" subtitle="Newest first. Adding a reading never replaces an earlier one." icon={<Activity className="h-[18px] w-[18px]" />} action={<Badge tone="brand">{measurements.length} readings</Badge>} />
+            <CardHeader title="Reading history" subtitle="Newest first. Includes health measurements and vitals recorded during clinical visits." icon={<Activity className="h-[18px] w-[18px]" />} action={<Badge tone="brand">{readings.length} readings</Badge>} />
             <div className="p-5">
-              {stageLoading ? <LoadingState label="Loading measurements…" /> : measurements.length === 0 ? (
-                <EmptyState icon={Activity} title="No measurements yet" description={access.canManage ? "Add the first health reading for this beneficiary." : "Health staff have not recorded any measurements yet."} />
+              {stageLoading ? <LoadingState label="Loading readings…" /> : readings.length === 0 ? (
+                <EmptyState icon={Activity} title="No readings yet" description={access.canManage ? "Add the first health reading for this beneficiary, or record vitals during a clinical visit." : "Health staff have not recorded any readings yet."} />
               ) : (
                 <div className="space-y-3">
-                  {measurements.map((measurement) => (
-                    <div key={measurement.id} className="rounded-xl border border-slate-200 p-4">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div>
-                          <p className="text-sm font-semibold text-slate-800">{formatDateTime(measurement.measuredAt)}</p>
-                          <p className="text-xs text-slate-500">Recorded by {measurement.recordedByName || "staff"}</p>
+                  {readings.map((reading) => {
+                    const measurement = reading.measurement;
+                    return (
+                      <div key={reading.id} className="rounded-xl border border-slate-200 p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <p className="text-sm font-semibold text-slate-800">{formatDateTime(reading.readingAt)}</p>
+                            <p className="text-xs text-slate-500">
+                              {reading.source === "measurement" ? "Health measurement" : "Clinical visit vitals"}
+                              {reading.recordedByName ? ` · recorded by ${reading.recordedByName}` : ""}
+                            </p>
+                          </div>
+                          {access.canManage && measurement && (
+                            <button onClick={() => { setEditingMeasurement(measurement); setMeasurementFormOpen(true); }} data-testid={`record-edit-measurement-${measurement.id}`} className="tappable rounded-lg p-2 text-slate-400 hover:bg-slate-100" aria-label="Edit measurement">
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                          )}
                         </div>
-                        {access.canManage && (
-                          <button onClick={() => { setEditingMeasurement(measurement); setMeasurementFormOpen(true); }} data-testid={`record-edit-measurement-${measurement.id}`} className="tappable rounded-lg p-2 text-slate-400 hover:bg-slate-100" aria-label="Edit measurement">
-                            <Pencil className="h-4 w-4" />
-                          </button>
-                        )}
+                        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+                          <VitalCard label="Temp" value={reading.temperatureC?.toString() ?? "—"} unit="°C" icon={Activity} />
+                          <VitalCard label="Weight" value={reading.weightKg?.toString() ?? "—"} unit="kg" icon={Weight} />
+                          <VitalCard label="BP" value={reading.bpSystolic != null && reading.bpDiastolic != null ? `${reading.bpSystolic}/${reading.bpDiastolic}` : "—"} unit="mmHg" icon={HeartPulse} />
+                          <VitalCard label="SpO₂" value={reading.spo2?.toString() ?? "—"} unit="%" icon={Droplets} />
+                          <VitalCard label="Pulse" value={reading.heartRate?.toString() ?? "—"} unit="bpm" icon={Gauge} />
+                        </div>
                       </div>
-                      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                        <VitalCard label="Temp" value={measurement.temperatureC?.toString() ?? "—"} unit="°C" icon={Activity} />
-                        <VitalCard label="Weight" value={measurement.weightKg?.toString() ?? "—"} unit="kg" icon={Weight} />
-                        <VitalCard label="BP" value={measurement.bpSystolic != null && measurement.bpDiastolic != null ? `${measurement.bpSystolic}/${measurement.bpDiastolic}` : "—"} unit="mmHg" icon={HeartPulse} />
-                        <VitalCard label="SpO₂" value={measurement.spo2?.toString() ?? "—"} unit="%" icon={Droplets} />
-                        <VitalCard label="Pulse" value={measurement.heartRate?.toString() ?? "—"} unit="bpm" icon={Gauge} />
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
