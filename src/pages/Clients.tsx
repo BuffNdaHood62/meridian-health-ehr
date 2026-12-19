@@ -23,7 +23,7 @@ import {
 } from "../data/beneficiaryRecords";
 import { isSupabaseConfigured } from "../lib/supabase";
 import type {
-  RecordAccess, RecordAccessLog, RecordFolder, HealthMeasurement, RecordMonth,
+  RecordAccess, RecordAccessLog, RecordFolder, HealthMeasurement, HealthMeasurementInput, RecordMonth,
   Beneficiary, ClinicalVisit, ClinicalVisitInput, WwwVisitEntry,
 } from "../types";
 import { formatDateTime } from "../utils/format";
@@ -437,15 +437,7 @@ export default function Clients() {
     setNotice("Beneficiary removed from this month.");
   };
 
-  const submitMeasurement = async (input: {
-    measuredAt: string;
-    temperatureC: number | null;
-    weightKg: number | null;
-    bpSystolic: number | null;
-    bpDiastolic: number | null;
-    spo2: number | null;
-    heartRate: number | null;
-  }) => {
+  const submitMeasurement = async (input: HealthMeasurementInput) => {
     if (!selectedFolder || !selectedBeneficiary) return;
     setError("");
     if (editingMeasurement) {
@@ -466,7 +458,7 @@ export default function Clients() {
     setNotice(editingMeasurement ? "Measurement updated." : "Measurement added. Previous readings were preserved.");
   };
 
-  const submitVisit = async (input: Omit<ClinicalVisitInput, "membershipId" | "source" | "sourceId" | "consent" | "demographics" | "payload">) => {
+  const submitVisit = async (input: Omit<ClinicalVisitInput, "membershipId" | "source" | "sourceId" | "demographics" | "payload">) => {
     if (!selectedFolder || !selectedBeneficiary) return;
     setError("");
     await addRecordVisit({
@@ -474,7 +466,6 @@ export default function Clients() {
       visit: {
         ...input,
         membershipId: selectedBeneficiary.membershipId,
-        consent: null,
         demographics: {},
         source: "manual",
         sourceId: null,
@@ -499,6 +490,10 @@ export default function Clients() {
     try {
       for (const entry of entries) {
         try {
+          if (!entry.consent) {
+            skipped += 1;
+            continue;
+          }
           const membership = await addRecordBeneficiary({
             folderId: selectedFolder.id,
             fullName: entry.clientName,
@@ -525,7 +520,7 @@ export default function Clients() {
               diagnosis: entry.diagnosis ?? null,
               vitals: entry.vitals,
               demographics,
-              consent: entry.consent ?? null,
+              consent: entry.consent,
               source: "www_registry",
               sourceId: entry.id,
               payload: entry as unknown as Record<string, unknown>,

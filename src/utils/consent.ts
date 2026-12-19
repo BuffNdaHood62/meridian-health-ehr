@@ -34,6 +34,11 @@ export function isConsentComplete(consent: ClinicalConsent): boolean {
   return consentProblems(consent).length === 0;
 }
 
+/** Stamps the moment consent was taken; call once, right before the write. */
+export function sealConsent(consent: ClinicalConsent, at: Date = new Date()): ClinicalConsent {
+  return { ...consent, recordedAt: at.toISOString() };
+}
+
 export function consentSummary(consent: ClinicalConsent): string {
   if (!isConsentComplete(consent)) return "Consent incomplete";
   const method = consent.method === "verbal_witnessed" ? "Verbal, witnessed" : "Signed paper form";

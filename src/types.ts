@@ -144,6 +144,24 @@ export interface Alert {
 // WWW registry (spec 2026-09-28)
 // ============================================================================
 
+/** Demographics captured by the unified intake wizard and stored on the beneficiary. */
+export interface Demographics {
+  firstName: string;
+  lastName: string;
+  dob: string;
+  gender: string;
+  phone: string;
+  address: string;
+  nextOfKin: string;
+  nextOfKinPhone: string;
+  motherName: string;
+  motherPhone: string;
+  fatherName: string;
+  fatherPhone: string;
+  /** Field names the clinician explicitly marked as not applicable (e.g. a minor's own phone). */
+  notApplicable?: string[];
+}
+
 export type ConsentMethod = "verbal_witnessed" | "signed_paper";
 
 /** Caregiver/patient permissions recorded during a clinical intake. */
@@ -171,6 +189,11 @@ export interface MedicalReviewEntry {
   vitals: Record<string, number | null>;
   consent?: ClinicalConsent;
   savedAt: string;
+  /** Optional encounter context supplied by the unified intake wizard. */
+  visitAt?: string;
+  facility?: string;
+  status?: WwwStatus | "";
+  ageBand?: WwwAgeBand | "";
 }
 
 export const WWW_AGE_BANDS = [
@@ -290,6 +313,8 @@ export interface HealthMeasurementInput {
   bpDiastolic: number | null;
   spo2: number | null;
   heartRate: number | null;
+  /** Required: every clinical write carries a complete, timestamped consent. */
+  consent: ClinicalConsent;
 }
 
 export type ClinicalVisitSource = "www_registry" | "medical_review" | "supabase_patient" | "manual";
@@ -338,10 +363,52 @@ export interface ClinicalVisitInput {
   diagnosis: string | null;
   vitals: ClinicalVisitVitals;
   demographics: Record<string, unknown>;
-  consent: ClinicalConsent | null;
+  /** Required: every clinical write carries a complete, timestamped consent. */
+  consent: ClinicalConsent;
   source: ClinicalVisitSource;
   sourceId: string | null;
   payload: Record<string, unknown>;
+}
+
+// ============================================================================
+// Unified intake (Demographics + Medical Review in one wizard)
+// ============================================================================
+
+/** A beneficiary as the intake wizard sees it: identity + current demographics. */
+export interface IntakeClient {
+  id: string;
+  fullName: string;
+  registrationNumber: string | null;
+  demographics: Demographics;
+  version: number;
+}
+
+export interface IntakeClientResult {
+  client: IntakeClient;
+  created: boolean;
+}
+
+export interface IntakeCommitInput {
+  clientId: string;
+  clientName: string;
+  visitAt: string;
+  facility: string | null;
+  status: string | null;
+  ageBand: string | null;
+  complaints: string | null;
+  allergies: string | null;
+  diagnosis: string | null;
+  vitals: ClinicalVisitVitals;
+  demographics: Demographics;
+  beneficiaryVersion: number;
+  consent: ClinicalConsent;
+  idempotencyKey: string;
+}
+
+export interface IntakeCommitResult {
+  id: string;
+  beneficiaryId: string;
+  inserted: boolean;
 }
 
 export interface RecordAccessUser {

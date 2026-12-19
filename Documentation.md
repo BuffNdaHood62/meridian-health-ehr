@@ -4,7 +4,55 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
-## 2026-12-13 — Add Settings Team admin panel
+## 2026-12-19 - Unified client intake wizard and consent-gated writes
+
+Merged the Dashboard Demographics and Medical Review slots into one five-step
+intake wizard (`src/components/intake/IntakeWizard.tsx`): Identify client ->
+Demographics -> Clinical -> Consent -> Review & Commit. Identity is a hard
+gate and uses a stable beneficiary id, not a name-keyed browser store.
+Demographics autosave on blur and before advancing (optional fields can be
+marked N/A, cleared, and remain disabled), while clinical drafts stay in memory
+until complete consent is recorded. The review step commits person
+demographics, one encounter and consent through a single server RPC with an
+idempotency key per intake.
+
+- `src/data/intake.ts` is the adapter. With Supabase configured it calls
+  `search_intake_beneficiaries`, `create_intake_beneficiary`,
+  `save_beneficiary_demographics` and `commit_intake`; demo mode uses
+  localStorage only, and a production build with no backend throws via
+  `requireBackend` (no fixture fallback). Demo commits store
+  `{id, beneficiaryId}` per idempotency key and reject a key reused for a
+  different client (`IDEMPOTENCY_KEY_REUSED`).
+- `src/types.ts` gains `Demographics` (`notApplicable` flags), intake
+  client/commit types, and optional encounter context on `MedicalReviewEntry`.
+  `src/utils/demographics.ts` centralises normalisation and age-band derivation;
+  `sealConsent()` stamps `recordedAt` only at write time.
+- Supabase migration `20261218090000_consent_gated_clinical_writes.sql` adds
+  `record_consent_is_valid`/`record_require_consent` and requires complete
+  consent in `add_record_visit`, `add_health_measurement` and
+  `update_health_measurement`. `Clients.tsx` and `RecordForms.tsx` collect
+  consent for measurements/visits and skip legacy WWW entries without it.
+- Supabase migration `20261219100000_unified_intake.sql` adds
+  `beneficiaries.demographics` + optimistic `version`, beneficiary search/create,
+  demographics autosave, and atomic `commit_intake`. `commit_intake` validates
+  consent before any write, auto-files the encounter into a monthly
+  `Unified intake` folder for the existing folder-based Clients UI, records
+  `intake_commit`/`demographics_update` audit actions, and is authenticated-only.
+
+Verification: `npm run test` (all unit tests including intake demo/Supabase/
+production guards and demographics helpers), `npx tsc --noEmit -p .`, targeted
+ESLint, `npm run build` and `npm run build:demo`; the production artifact stayed
+on `StartupBlocked`, and the demo `dist/index.html` was browser-walked through
+identify -> demographics autosave -> clinical -> future visit timestamp
+rejection -> consent gate -> review -> commit and reload search. **Both new
+migrations were applied transactionally to `zdtaludwhxnjutosrnvi` on 2026-12-19**
+with `supabase db query --file` and recorded in remote migration history with
+`migration repair`; `db push` was not run because `0011` remains intentionally
+unapplied. Read-only checks confirmed the new beneficiary columns and RPCs,
+authenticated-only grants (no anon execute), the expanded audit action list, and
+both migration history rows.
+
+## 2026-12-13 - Add Settings Team admin panel
 
 Added a Team card to Settings (live admins only) listing workspace members with
 assignment chips, free role slots, approve-as-role, suspend/reactivate, slot

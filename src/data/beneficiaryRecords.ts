@@ -248,6 +248,7 @@ export async function addHealthMeasurement(input: {
     p_bp_diastolic: input.measurement.bpDiastolic,
     p_spo2: input.measurement.spo2,
     p_heart_rate: input.measurement.heartRate,
+    p_consent: input.measurement.consent,
   });
 }
 
@@ -266,6 +267,7 @@ export async function updateHealthMeasurement(input: {
     p_bp_diastolic: input.measurement.bpDiastolic,
     p_spo2: input.measurement.spo2,
     p_heart_rate: input.measurement.heartRate,
+    p_consent: input.measurement.consent,
   });
 }
 

@@ -3,10 +3,13 @@ import { KeyRound, Save, Trash2, UserPlus } from "lucide-react";
 import { Modal } from "../ui/Modal";
 import { PasswordInput } from "../ui/PasswordInput";
 import { ErrorNote } from "../ui/ErrorNote";
+import { ConsentSection } from "../ConsentSection";
 import { listRecordAccessUsers, setRecordAccess } from "../../data/beneficiaryRecords";
+import { emptyConsent, isConsentComplete, sealConsent } from "../../utils/consent";
 import { WWW_AGE_BANDS } from "../../types";
 import type {
   Beneficiary,
+  ClinicalConsent,
   ClinicalVisitInput,
   HealthMeasurement,
   HealthMeasurementInput,
@@ -415,6 +418,7 @@ export function MeasurementFormModal({
   const [bpDiastolic, setBpDiastolic] = useState("");
   const [spo2, setSpo2] = useState("");
   const [heartRate, setHeartRate] = useState("");
+  const [consent, setConsent] = useState<ClinicalConsent>(emptyConsent);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -427,8 +431,11 @@ export function MeasurementFormModal({
     setBpDiastolic(measurement?.bpDiastolic?.toString() ?? "");
     setSpo2(measurement?.spo2?.toString() ?? "");
     setHeartRate(measurement?.heartRate?.toString() ?? "");
+    setConsent(emptyConsent());
     setError("");
   }, [open, measurement]);
+
+  const consentReady = isConsentComplete(consent);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -441,6 +448,10 @@ export function MeasurementFormModal({
       setError("Enter at least one measurement.");
       return;
     }
+    if (!consentReady) {
+      setError("Record consent before saving this reading.");
+      return;
+    }
     setBusy(true);
     try {
       await onSubmit({
@@ -451,6 +462,7 @@ export function MeasurementFormModal({
         bpDiastolic: numberOrNull(bpDiastolic),
         spo2: numberOrNull(spo2),
         heartRate: numberOrNull(heartRate),
+        consent: sealConsent(consent),
       });
       onClose();
     } catch (err) {
@@ -498,9 +510,10 @@ export function MeasurementFormModal({
             </label>
           ))}
         </div>
+        <ConsentSection value={consent} onChange={setConsent} />
         <button
           type="submit"
-          disabled={busy || !measuredAt}
+          disabled={busy || !measuredAt || !consentReady}
           data-testid="record-measurement-save"
           className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
         >
@@ -518,7 +531,7 @@ export function VisitFormModal({
 }: {
   open: boolean;
   onClose: () => void;
-  onSubmit: (input: Omit<ClinicalVisitInput, "membershipId" | "source" | "sourceId" | "consent" | "demographics" | "payload">) => Promise<void>;
+  onSubmit: (input: Omit<ClinicalVisitInput, "membershipId" | "source" | "sourceId" | "demographics" | "payload">) => Promise<void>;
 }) {
   const [visitAt, setVisitAt] = useState("");
   const [facility, setFacility] = useState("");
@@ -534,6 +547,7 @@ export function VisitFormModal({
   const [resp, setResp] = useState("");
   const [weight, setWeight] = useState("");
   const [height, setHeight] = useState("");
+  const [consent, setConsent] = useState<ClinicalConsent>(emptyConsent);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -542,16 +556,22 @@ export function VisitFormModal({
     setVisitAt(toLocalInput(new Date().toISOString()));
     setFacility(""); setAgeBand(""); setComplaints(""); setDiagnosis(""); setAllergies("");
     setTemp(""); setSpo2(""); setBpSys(""); setBpDia(""); setPulse(""); setResp(""); setWeight(""); setHeight("");
+    setConsent(emptyConsent());
     setError("");
   }, [open]);
 
-  const valid = visitAt !== "" && (complaints.trim() !== "" || diagnosis.trim() !== "");
+  const consentReady = isConsentComplete(consent);
+  const valid = visitAt !== "" && (complaints.trim() !== "" || diagnosis.trim() !== "") && consentReady;
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
     if ((bpSys === "") !== (bpDia === "")) {
       setError("Enter both systolic and diastolic blood pressure.");
+      return;
+    }
+    if (!consentReady) {
+      setError("Record consent before saving this visit.");
       return;
     }
     setBusy(true);
@@ -574,6 +594,7 @@ export function VisitFormModal({
           weightKg: numberOrNull(weight),
           heightCm: numberOrNull(height),
         },
+        consent: sealConsent(consent),
       });
       onClose();
     } catch (err) {
@@ -635,6 +656,7 @@ export function VisitFormModal({
             </label>
           ))}
         </div>
+        <ConsentSection value={consent} onChange={setConsent} />
         <button
           type="submit"
           disabled={busy || !valid}

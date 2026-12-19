@@ -1,29 +1,20 @@
 // ============================================================================
-// Demographics store (spec §1). Autosaved from the Dashboard Demographics slot
-// and read by the Clients registry when a new visit entry is saved.
-// ponytail: localStorage-backed demo store; keyed by client name. Swap to a
-// demographics table + RLS in supabase/migrations keeping this API shape.
+// Demographics store. The unified intake wizard autosaves these fields to the
+// beneficiary; this module keeps the browser-local demo store in sync and
+// normalises the JSON shape the server returns.
+// ponytail: localStorage-backed demo store; swap to a demographics table + RLS
+// in supabase/migrations keeping this API shape.
 // ============================================================================
 
-export interface Demographics {
-  firstName: string;
-  lastName: string;
-  dob: string;
-  gender: string;
-  phone: string;
-  address: string;
-  nextOfKin: string;
-  nextOfKinPhone: string;
-  motherName: string;
-  motherPhone: string;
-  fatherName: string;
-  fatherPhone: string;
-}
+import type { Demographics } from "../types";
+
+export type { Demographics };
 
 export const EMPTY_DEMOGRAPHICS: Demographics = {
   firstName: "", lastName: "", dob: "", gender: "Male", phone: "",
   address: "", nextOfKin: "", nextOfKinPhone: "",
   motherName: "", motherPhone: "", fatherName: "", fatherPhone: "",
+  notApplicable: [],
 };
 
 const KEY = "www-demographics"; // record of "<firstName> <lastName>" -> Demographics
@@ -34,9 +25,37 @@ function clientKey(d: Pick<Demographics, "firstName" | "lastName">): string {
   return `${d.firstName} ${d.lastName}`.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+/** Coerce server JSON / older stored rows into the current field shape. */
+export function normaliseDemographics(raw: unknown): Demographics {
+  const row = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const text = (key: keyof Demographics): string =>
+    typeof row[key] === "string" ? (row[key] as string) : "";
+  const na = Array.isArray(row.notApplicable)
+    ? row.notApplicable.filter((value): value is string => typeof value === "string")
+    : [];
+  return {
+    firstName: text("firstName"),
+    lastName: text("lastName"),
+    dob: text("dob"),
+    gender: text("gender") || "Male",
+    phone: text("phone"),
+    address: text("address"),
+    nextOfKin: text("nextOfKin"),
+    nextOfKinPhone: text("nextOfKinPhone"),
+    motherName: text("motherName"),
+    motherPhone: text("motherPhone"),
+    fatherName: text("fatherName"),
+    fatherPhone: text("fatherPhone"),
+    notApplicable: na,
+  };
+}
+
 export function loadDemographics(): Store {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "{}") as Store;
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.entries(raw).map(([key, value]) => [key, normaliseDemographics(value)])
+    );
   } catch {
     return {};
   }
@@ -64,8 +83,8 @@ export function findDemographics(fullName: string): Demographics | null {
 /** Age band derived from date of birth, using the registry's WWW_AGE_BANDS. */
 export function ageBandFromDob(dob: string): string {
   if (!dob) return "";
-  const birth = new Date(dob);
-  if (isNaN(birth.getTime())) return "";
+  const birth = /^\d{4}-\d{2}-\d{2}$/.test(dob) ? new Date(`${dob}T00:00:00`) : new Date(dob);
+  if (isNaN(birth.getTime()) || birth.getTime() > Date.now()) return "";
   const years = (Date.now() - birth.getTime()) / (365.25 * 24 * 3600 * 1000);
   if (years < 1) return "Below 1 year";
   if (years < 5) return "1-4 years";

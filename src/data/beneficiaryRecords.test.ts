@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { emptyConsent } from "../utils/consent";
 import {
   addRecordBeneficiary,
   addRecordVisit,
@@ -171,7 +172,18 @@ describe("beneficiary records data client", () => {
         diagnosis: null,
         vitals: { tempC: 36.8, spo2Pct: 98, bpSys: 110, bpDia: 70, pulseBpm: 72, respRate: 16, weightKg: 70, heightCm: 170 },
         demographics: {},
-        consent: null,
+        consent: {
+          ...emptyConsent(),
+          caregiverName: "Test Caregiver",
+          relationship: "Self",
+          clinicalCare: true,
+          dataUse: true,
+          electronicRecords: true,
+          childAssent: true,
+          method: "verbal_witnessed",
+          takenBy: "Test Nurse",
+          recordedAt: "2026-11-30T09:00:00Z",
+        },
         source: "manual",
         sourceId: null,
         payload: {},

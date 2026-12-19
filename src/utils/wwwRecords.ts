@@ -85,9 +85,9 @@ export function registerReviewAsVisit(review: MedicalReviewEntry): WwwVisitEntry
     id: `w-${crypto.randomUUID()}`,
     wwwNumber: wwwNumberForClient(entries, review.clientName),
     clientName: review.clientName.trim(),
-    ageBand: "",
-    facility: "",
-    status: "",
+    ageBand: review.ageBand ?? "",
+    facility: review.facility ?? "",
+    status: review.status ?? "",
     complaints: review.historyOfEvents,
     allergies: "",
     diagnosis: review.diagnosis,
@@ -109,7 +109,7 @@ export function registerReviewAsVisit(review: MedicalReviewEntry): WwwVisitEntry
       weightKg: v.weightKg ?? null,
       heightCm: v.heightCm ?? null,
     },
-    visitAt: review.savedAt,
+    visitAt: review.visitAt ?? review.savedAt,
     savedAt: review.savedAt,
   };
   addEntry(entry);
