@@ -30,12 +30,13 @@ parallel mechanisms:
   after re-unlock. `unlock_success` audit details now include folder id/name,
   user, unlock time, expiry, and duration (rendered in the audit log).
 - **Migration:** `supabase/migrations/20261219120000_intake_folder_picker_unlock_window.sql`
-  is a forward migration; no applied migration was modified. **Authored but
-  not yet applied remotely to `zdtaludwhxnjutosrnvi`** — remote mutation
-  requires explicit user confirmation; apply with `supabase db query --file`
-  (not `db push`, because `0011` remains intentionally unapplied) and record
-  with `migration repair`. Until applied, the server-side RPCs/settings do not
-  exist in production.
+  is a forward migration; no applied migration was modified. **Applied to
+  `zdtaludwhxnjutosrnvi` on 2026-12-19** with `supabase db query --remote --file`
+  and recorded in remote migration history with `migration repair` (`db push`
+  was not used because `0011` remains intentionally unapplied). Read-only
+  remote checks confirmed the org default column/check constraint, all new and
+  updated RPCs, authenticated-only grants (no anon execute, internal expiry
+  helper not client-executable), and the history row.
 
 Verification: `npm run test`, `npx tsc --noEmit -p .`, targeted ESLint on
 changed files, `npm run build` and `npm run build:demo`. Browser check of the
