@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
-  Check, ChevronLeft, ChevronRight, ClipboardList, HeartPulse, Search, ShieldCheck, UserPlus,
+  Check, ChevronLeft, ChevronRight, ClipboardList, Folder, HeartPulse, Search, ShieldCheck, UserPlus,
 } from "lucide-react";
 import { Card, CardHeader } from "../ui/Card";
+import { Badge } from "../ui/Badge";
 import { ErrorNote } from "../ui/ErrorNote";
 import { ConsentSection } from "../ConsentSection";
 import { useAuth } from "../../auth";
@@ -15,6 +16,7 @@ import {
   searchIntakeClients,
   validateVitalPair,
 } from "../../data/intake";
+import { listIntakeFolders, monthLabel } from "../../data/beneficiaryRecords";
 import { ageBandFromDob, EMPTY_DEMOGRAPHICS, normaliseDemographics } from "../../utils/demographics";
 import { consentProblems, consentSummary, emptyConsent, isConsentComplete, sealConsent } from "../../utils/consent";
 import { cn } from "../../utils/cn";
@@ -24,6 +26,7 @@ import type {
   Demographics,
   IntakeClient,
   IntakeCommitResult,
+  IntakeFolder,
 } from "../../types";
 import { WWW_AGE_BANDS } from "../../types";
 
@@ -75,6 +78,8 @@ function messageOf(error: unknown): string {
   if (message.includes("CONSENT_REQUIRED")) return "Complete consent before saving this encounter.";
   if (message.includes("IDEMPOTENCY_KEY_REUSED")) return "This save key belongs to another client. Start a new intake.";
   if (message.includes("BENEFICIARY_NOT_FOUND")) return "That client record is no longer available.";
+  if (message.includes("FOLDER_LOCKED")) return "The selected folder is locked. Unlock it in Clients or choose another folder.";
+  if (message.includes("FOLDER_NOT_FOUND")) return "The selected folder no longer exists. Choose another folder.";
   return message;
 }
 
@@ -210,6 +215,39 @@ export function IntakeWizard() {
   const [committed, setCommitted] = useState<IntakeCommitResult | null>(null);
   const idemRef = useRef(crypto.randomUUID());
 
+  const [folderQuery, setFolderQuery] = useState("");
+  const [intakeFolders, setIntakeFolders] = useState<IntakeFolder[]>([]);
+  const [foldersLoading, setFoldersLoading] = useState(false);
+  const [foldersError, setFoldersError] = useState("");
+  const [selectedFolder, setSelectedFolder] = useState<IntakeFolder | null>(null);
+
+  useEffect(() => {
+    if (step !== 4 || mode === "demo") return;
+    let active = true;
+    setFoldersLoading(true);
+    setFoldersError("");
+    const timer = window.setTimeout(() => {
+      listIntakeFolders(folderQuery)
+        .then((rows) => {
+          if (!active) return;
+          setIntakeFolders(rows);
+          setSelectedFolder((current) => current ? rows.find((row) => row.id === current.id) ?? current : current);
+        })
+        .catch((err) => {
+          if (!active) return;
+          setFoldersError(messageOf(err));
+          setIntakeFolders([]);
+        })
+        .finally(() => {
+          if (active) setFoldersLoading(false);
+        });
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [step, mode, folderQuery]);
+
   useEffect(() => {
     let active = true;
     setSearching(true);
@@ -257,6 +295,8 @@ export function IntakeWizard() {
       setComplaints(""); setAllergies(""); setDiagnosis("");
       setTemp(""); setSpo2(""); setBpSys(""); setBpDia(""); setPulse(""); setResp(""); setHeight(""); setWeight("");
       setConsent(emptyConsent());
+      setSelectedFolder(null);
+      setFolderQuery("");
     }
     setStep(1);
   }, []);
@@ -434,6 +474,10 @@ export function IntakeWizard() {
       setError(visitProblem);
       return;
     }
+    if (selectedFolder && selectedFolder.passwordProtected && !selectedFolder.unlocked) {
+      setError("The selected folder is locked. Unlock it in Clients or choose another folder.");
+      return;
+    }
     setCommitting(true);
     try {
       const nextVersion = await flushSave();
@@ -452,6 +496,7 @@ export function IntakeWizard() {
         beneficiaryVersion: nextVersion,
         consent: sealConsent(consent),
         idempotencyKey: idemRef.current,
+        folderId: selectedFolder?.id ?? null,
       });
       setCommitted(result);
     } catch (err) {
@@ -483,6 +528,10 @@ export function IntakeWizard() {
     setTemp(""); setSpo2(""); setBpSys(""); setBpDia(""); setPulse(""); setResp(""); setHeight(""); setWeight("");
     setConsent(emptyConsent());
     setCommitted(null);
+    setFolderQuery("");
+    setIntakeFolders([]);
+    setFoldersError("");
+    setSelectedFolder(null);
     idemRef.current = crypto.randomUUID();
   };
 
@@ -495,9 +544,16 @@ export function IntakeWizard() {
         <div className="space-y-4 p-5">
           <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-sm text-emerald-900">
             <p className="font-semibold">Encounter committed.</p>
-            <p className="mt-1 text-xs text-emerald-800">
+            <p className="mt-1 text-xs text-emerald-900">
               {client?.fullName ?? "The client"} · {new Date(visitAt).toLocaleString()}
               {committed.inserted ? "" : " · already saved (retry was idempotent)"}
+            </p>
+            <p className="mt-1 text-xs text-emerald-900">
+              {mode === "demo"
+                ? "Saved in this browser's demo records."
+                : selectedFolder
+                  ? `Filed into ${selectedFolder.name} (ID ${selectedFolder.id}).`
+                  : "Filed into this visit month's Unified intake folder."}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -835,6 +891,126 @@ export function IntakeWizard() {
                 demographics.address,
               ].filter(Boolean).join(" · ")} />
             </div>
+
+            <div className="rounded-xl border border-slate-200 p-3" data-testid="intake-folder-picker">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <Folder className="h-3.5 w-3.5" /> File encounter folder
+                </p>
+                {selectedFolder && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedFolder(null)}
+                    data-testid="intake-folder-clear"
+                    className="text-xs font-semibold text-brand-700 hover:text-brand-800"
+                  >
+                    Use default folder
+                  </button>
+                )}
+              </div>
+              {mode === "demo" ? (
+                <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                  Demo mode saves this encounter in this browser and does not use EMR folders.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Select an existing EMR folder to reuse it. No new folder is created when an existing folder is selected.
+                  </p>
+                  <div className="relative mt-3">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <input
+                      value={folderQuery}
+                      onChange={(event) => setFolderQuery(event.target.value)}
+                      placeholder="Search by folder name, ID, or month"
+                      aria-label="Search existing folders"
+                      data-testid="intake-folder-search"
+                      className={cn(inputCls, "pl-9")}
+                    />
+                  </div>
+                  <div className="mt-2 max-h-60 space-y-1.5 overflow-y-auto pr-1" data-testid="intake-folder-list">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedFolder(null)}
+                      aria-pressed={selectedFolder === null}
+                      data-testid="intake-folder-default"
+                      className={cn(
+                        "flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors",
+                        selectedFolder === null
+                          ? "border-brand-300 bg-brand-50/60"
+                          : "border-slate-200 bg-white hover:border-brand-200 hover:bg-brand-50/30",
+                      )}
+                    >
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-slate-800">Automatic monthly folder</span>
+                        <span className="block text-xs text-slate-500">Files into “Unified intake” for the visit month</span>
+                      </span>
+                      {selectedFolder === null && <Check className="h-4 w-4 shrink-0 text-brand-600" />}
+                    </button>
+                    {foldersLoading && <p className="px-1 py-2 text-xs text-slate-500">Loading folders…</p>}
+                    {!foldersLoading && foldersError && (
+                      <p className="px-1 py-2 text-xs font-medium text-rose-600">{foldersError}</p>
+                    )}
+                    {!foldersLoading && !foldersError && intakeFolders.length === 0 && (
+                      <p className="px-1 py-2 text-xs text-slate-500">No existing folders match this search.</p>
+                    )}
+                    {intakeFolders.map((folder) => {
+                      const locked = folder.passwordProtected && !folder.unlocked;
+                      const selected = selectedFolder?.id === folder.id;
+                      return (
+                        <button
+                          key={folder.id}
+                          type="button"
+                          disabled={locked}
+                          onClick={() => setSelectedFolder(folder)}
+                          aria-pressed={selected}
+                          data-testid={`intake-folder-option-${folder.id}`}
+                          className={cn(
+                            "flex w-full items-start justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors",
+                            selected
+                              ? "border-brand-300 bg-brand-50/60"
+                              : "border-slate-200 bg-white hover:border-brand-200 hover:bg-brand-50/30",
+                            locked && "cursor-not-allowed opacity-60 hover:border-slate-200 hover:bg-white",
+                          )}
+                        >
+                          <span className="min-w-0">
+                            <span className="flex flex-wrap items-center gap-2">
+                              <span className="text-sm font-semibold text-slate-800">{folder.name}</span>
+                              <Badge tone={locked ? "amber" : folder.passwordProtected ? "green" : "slate"}>
+                                {locked ? "Locked" : folder.passwordProtected ? "Unlocked" : "Open"}
+                              </Badge>
+                            </span>
+                            <span className="mt-0.5 block text-xs text-slate-500">
+                              {monthLabel(folder.year, folder.month)} · {folder.beneficiaryCount} client{folder.beneficiaryCount === 1 ? "" : "s"}
+                            </span>
+                            <span className="mt-0.5 block break-all font-mono text-[10px] text-slate-400">
+                              ID {folder.id}
+                            </span>
+                            {locked && (
+                              <span className="mt-0.5 block text-[11px] text-amber-700">
+                                Unlock this folder in Clients before filing into it.
+                              </span>
+                            )}
+                          </span>
+                          {selected && <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {selectedFolder && (
+                    <p
+                      className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-800"
+                      data-testid="intake-folder-selected"
+                    >
+                      Filing into <span className="font-semibold">{selectedFolder.name}</span>{" "}
+                      ({monthLabel(selectedFolder.year, selectedFolder.month)}). Folder ID{" "}
+                      <span className="font-mono">{selectedFolder.id}</span>.
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+
             <div className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">
               <p className="flex items-center gap-2 text-xs font-semibold text-emerald-900"><ShieldCheck className="h-4 w-4" /> Consent recorded</p>
               <p className="mt-1 text-xs text-emerald-800">{consentSummary(consent)}</p>

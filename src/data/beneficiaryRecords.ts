@@ -5,12 +5,14 @@ import type {
   ClinicalVisitInput,
   HealthMeasurement,
   HealthMeasurementInput,
+  IntakeFolder,
   RecordAccess,
   RecordAccessLevel,
   RecordAccessLog,
   RecordAccessUser,
   RecordFolder,
   RecordMonth,
+  RecordSecuritySettings,
 } from "../types";
 
 async function rpc<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
@@ -64,6 +66,7 @@ export async function listRecordFolders(monthId: string): Promise<RecordFolder[]
     beneficiary_count: number;
     password_protected: boolean;
     unlocked: boolean;
+    unlocked_until?: string | null;
     session_timeout_minutes: number;
     can_manage: boolean;
     can_manage_password: boolean;
@@ -75,10 +78,52 @@ export async function listRecordFolders(monthId: string): Promise<RecordFolder[]
     beneficiaryCount: row.beneficiary_count,
     passwordProtected: row.password_protected,
     unlocked: row.unlocked,
+    unlockedUntil: row.unlocked_until ?? null,
     sessionTimeoutMinutes: row.session_timeout_minutes,
     canManage: row.can_manage,
     canManagePassword: row.can_manage_password,
   }));
+}
+
+export async function listIntakeFolders(query = ""): Promise<IntakeFolder[]> {
+  const rows = await rpc<Array<{
+    id: string;
+    month_id: string;
+    name: string;
+    year: number;
+    month: number;
+    beneficiary_count: number;
+    password_protected: boolean;
+    unlocked: boolean;
+    unlocked_until: string | null;
+    session_timeout_minutes: number;
+    created_at?: string | null;
+  }>>("list_intake_folders", { p_query: query });
+  return rows.map((row) => ({
+    id: row.id,
+    monthId: row.month_id,
+    name: row.name,
+    year: row.year,
+    month: row.month,
+    beneficiaryCount: row.beneficiary_count,
+    passwordProtected: row.password_protected,
+    unlocked: row.unlocked,
+    unlockedUntil: row.unlocked_until,
+    sessionTimeoutMinutes: row.session_timeout_minutes,
+    createdAt: row.created_at ?? null,
+  }));
+}
+
+export async function getRecordSecuritySettings(): Promise<RecordSecuritySettings> {
+  const row = await rpc<{ default_unlock_minutes: number }>("get_record_security_settings");
+  return { defaultUnlockMinutes: row.default_unlock_minutes };
+}
+
+export async function setRecordSecuritySettings(defaultUnlockMinutes: number): Promise<RecordSecuritySettings> {
+  const row = await rpc<{ ok: boolean; default_unlock_minutes: number }>("set_record_security_settings", {
+    p_default_unlock_minutes: defaultUnlockMinutes,
+  });
+  return { defaultUnlockMinutes: row.default_unlock_minutes };
 }
 
 export async function createRecordFolder(input: {
@@ -91,7 +136,7 @@ export async function createRecordFolder(input: {
     p_month_id: input.monthId,
     p_name: input.name,
     p_password: input.password ?? null,
-    p_session_timeout_minutes: input.sessionTimeoutMinutes ?? 15,
+    p_session_timeout_minutes: input.sessionTimeoutMinutes ?? null,
   });
 }
 

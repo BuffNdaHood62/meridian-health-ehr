@@ -131,6 +131,7 @@ describe("unified intake Supabase adapter", () => {
       beneficiaryVersion: 5,
       consent,
       idempotencyKey: "idem-1",
+      folderId: "folder-123",
     };
 
     await expect(commitIntake(input)).resolves.toEqual({
@@ -152,9 +153,13 @@ describe("unified intake Supabase adapter", () => {
       p_beneficiary_version: 5,
       p_consent: input.consent,
       p_idempotency_key: "idem-1",
+      p_folder_id: "folder-123",
     });
 
     mocks.rpc.mockResolvedValue({ data: null, error: { message: "CONSENT_REQUIRED" } });
-    await expect(commitIntake(input)).rejects.toThrow("CONSENT_REQUIRED");
+    await expect(commitIntake({ ...input, folderId: null })).rejects.toThrow("CONSENT_REQUIRED");
+    expect(mocks.rpc).toHaveBeenLastCalledWith("commit_intake", expect.objectContaining({
+      p_folder_id: null,
+    }));
   });
 });

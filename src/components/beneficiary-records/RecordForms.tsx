@@ -35,17 +35,22 @@ export function FolderFormModal({
   onClose,
   initialName = "",
   canSetPassword = false,
+  defaultTimeoutMinutes = 15,
+  suspended = false,
   onSubmit,
 }: {
   open: boolean;
   onClose: () => void;
   initialName?: string;
   canSetPassword?: boolean;
+  defaultTimeoutMinutes?: number;
+  /** Temporarily hide without resetting the draft (e.g. unlock expired). */
+  suspended?: boolean;
   onSubmit: (input: { name: string; password?: string; sessionTimeoutMinutes?: number }) => Promise<void>;
 }) {
   const [name, setName] = useState(initialName);
   const [password, setPassword] = useState("");
-  const [timeout, setTimeout] = useState("15");
+  const [timeout, setTimeout] = useState(String(defaultTimeoutMinutes));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -53,10 +58,13 @@ export function FolderFormModal({
     if (open) {
       setName(initialName);
       setPassword("");
-      setTimeout("15");
+      setTimeout(String(defaultTimeoutMinutes));
       setError("");
     }
-  }, [open, initialName]);
+  }, [open, initialName, defaultTimeoutMinutes]);
+
+  const timeoutOptions = Array.from(new Set([5, 10, 15, 30, 60, 120, defaultTimeoutMinutes]))
+    .sort((a, b) => a - b);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -66,7 +74,7 @@ export function FolderFormModal({
       await onSubmit({
         name: name.trim(),
         password: password || undefined,
-        sessionTimeoutMinutes: Number(timeout),
+        sessionTimeoutMinutes: canSetPassword && !initialName ? Number(timeout) : undefined,
       });
       onClose();
     } catch (err) {
@@ -77,7 +85,7 @@ export function FolderFormModal({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={initialName ? "Rename folder" : "Create folder"}>
+    <Modal open={open && !suspended} onClose={onClose} title={initialName ? "Rename folder" : "Create folder"}>
       <form onSubmit={submit} className="space-y-4 p-5">
         {error && <ErrorNote message={error} />}
         <label className="block">
@@ -110,14 +118,20 @@ export function FolderFormModal({
               <select
                 value={timeout}
                 onChange={(event) => setTimeout(event.target.value)}
+                data-testid="record-folder-create-timeout"
                 className={inputCls}
               >
-                {[5, 10, 15, 30, 60, 120].map((minutes) => (
+                {timeoutOptions.map((minutes) => (
                   <option key={minutes} value={minutes}>{minutes} minutes</option>
                 ))}
               </select>
             </label>
           </>
+        )}
+        {canSetPassword && !initialName && (
+          <p className="text-xs text-slate-500">
+            The workspace default unlock window applies unless you choose a different timeout here.
+          </p>
         )}
         <button
           type="submit"
@@ -138,6 +152,7 @@ export function FolderPasswordModal({
   folderName,
   passwordProtected,
   sessionTimeoutMinutes,
+  suspended = false,
   onSubmit,
 }: {
   open: boolean;
@@ -145,6 +160,8 @@ export function FolderPasswordModal({
   folderName: string;
   passwordProtected: boolean;
   sessionTimeoutMinutes: number;
+  /** Temporarily hide without resetting the draft (e.g. unlock expired). */
+  suspended?: boolean;
   onSubmit: (input: { password?: string; remove?: boolean; sessionTimeoutMinutes: number }) => Promise<void>;
 }) {
   const [password, setPassword] = useState("");
@@ -161,6 +178,9 @@ export function FolderPasswordModal({
       setError("");
     }
   }, [open, sessionTimeoutMinutes]);
+
+  const timeoutOptions = Array.from(new Set([5, 10, 15, 30, 60, 120, sessionTimeoutMinutes]))
+    .sort((a, b) => a - b);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -197,7 +217,7 @@ export function FolderPasswordModal({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={`Folder password — ${folderName}`} description="Changing or removing a password signs everyone out of this folder.">
+    <Modal open={open && !suspended} onClose={onClose} title={`Folder password — ${folderName}`} description="Changing or removing a password signs everyone out of this folder.">
       <form onSubmit={submit} className="space-y-4 p-5">
         {error && <ErrorNote message={error} />}
         <label className="block">
@@ -229,11 +249,11 @@ export function FolderPasswordModal({
             data-testid="record-folder-timeout"
             className={inputCls}
           >
-            {[5, 10, 15, 30, 60, 120].map((minutes) => (
+            {timeoutOptions.map((minutes) => (
               <option key={minutes} value={minutes}>{minutes} minutes</option>
             ))}
           </select>
-          <span className="mt-1 block text-xs text-slate-500">The folder locks again after this time or when the password changes.</span>
+          <span className="mt-1 block text-xs text-slate-500">The folder locks again after this time or when the password changes. The countdown starts when a user unlocks it.</span>
         </label>
         <button
           type="submit"
@@ -263,11 +283,14 @@ export function UnlockFolderModal({
   open,
   onClose,
   folderName,
+  expired = false,
   onSubmit,
 }: {
   open: boolean;
   onClose: () => void;
   folderName: string;
+  /** True when the unlock window ended while the user was editing. */
+  expired?: boolean;
   onSubmit: (password: string) => Promise<void>;
 }) {
   const [password, setPassword] = useState("");
@@ -296,7 +319,14 @@ export function UnlockFolderModal({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={`Unlock ${folderName}`} description="This folder has an additional password. Your normal account access is still required.">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={expired ? `Unlock ${folderName} again` : `Unlock ${folderName}`}
+      description={expired
+        ? "Your unlock window ended while you were editing. Enter the folder password again to continue; nothing you typed has been discarded."
+        : "This folder has an additional password. Your normal account access is still required."}
+    >
       <form onSubmit={submit} className="space-y-4 p-5">
         {error && <ErrorNote message={error} testId="record-unlock-error" />}
         <label className="block">
@@ -328,11 +358,13 @@ export function BeneficiaryFormModal({
   open,
   onClose,
   beneficiary,
+  suspended = false,
   onSubmit,
 }: {
   open: boolean;
   onClose: () => void;
   beneficiary?: Beneficiary;
+  suspended?: boolean;
   onSubmit: (input: { fullName: string; registrationNumber: string }) => Promise<void>;
 }) {
   const [fullName, setFullName] = useState("");
@@ -363,7 +395,7 @@ export function BeneficiaryFormModal({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={beneficiary ? "Edit client" : "Add client"}>
+    <Modal open={open && !suspended} onClose={onClose} title={beneficiary ? "Edit client" : "Add client"}>
       <form onSubmit={submit} className="space-y-4 p-5">
         {error && <ErrorNote message={error} />}
         <label className="block">
@@ -404,11 +436,13 @@ export function MeasurementFormModal({
   open,
   onClose,
   measurement,
+  suspended = false,
   onSubmit,
 }: {
   open: boolean;
   onClose: () => void;
   measurement?: HealthMeasurement;
+  suspended?: boolean;
   onSubmit: (input: HealthMeasurementInput) => Promise<void>;
 }) {
   const [measuredAt, setMeasuredAt] = useState("");
@@ -473,7 +507,7 @@ export function MeasurementFormModal({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={measurement ? "Edit measurement" : "Add measurement"} size="lg">
+    <Modal open={open && !suspended} onClose={onClose} title={measurement ? "Edit measurement" : "Add measurement"} size="lg">
       <form onSubmit={submit} className="space-y-4 p-5">
         {error && <ErrorNote message={error} />}
         <label className="block">
@@ -527,10 +561,12 @@ export function MeasurementFormModal({
 export function VisitFormModal({
   open,
   onClose,
+  suspended = false,
   onSubmit,
 }: {
   open: boolean;
   onClose: () => void;
+  suspended?: boolean;
   onSubmit: (input: Omit<ClinicalVisitInput, "membershipId" | "source" | "sourceId" | "demographics" | "payload">) => Promise<void>;
 }) {
   const [visitAt, setVisitAt] = useState("");
@@ -605,7 +641,7 @@ export function VisitFormModal({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Add clinical visit" size="lg">
+    <Modal open={open && !suspended} onClose={onClose} title="Add clinical visit" size="lg">
       <form onSubmit={submit} className="space-y-4 p-5">
         {error && <ErrorNote message={error} />}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -677,6 +713,7 @@ export function ConfirmDeleteModal({
   description,
   confirmText,
   onConfirm,
+  suspended = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -684,6 +721,7 @@ export function ConfirmDeleteModal({
   description: string;
   confirmText: string;
   onConfirm: () => Promise<void>;
+  suspended?: boolean;
 }) {
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
@@ -711,7 +749,7 @@ export function ConfirmDeleteModal({
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={title} description={description}>
+    <Modal open={open && !suspended} onClose={onClose} title={title} description={description}>
       <form onSubmit={submit} className="space-y-4 p-5">
         {error && <ErrorNote message={error} />}
         <label className="block">

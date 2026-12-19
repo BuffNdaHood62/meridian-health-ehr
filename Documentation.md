@@ -4,6 +4,47 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-12-19 - Intake folder picker and temporary folder unlock window
+
+Two Commit Intake additions built on the existing record primitives rather than
+parallel mechanisms:
+
+- **Existing-folder picker:** the intake wizard's Review step now has a
+  searchable selector listing all EMR folders in the workspace via the new
+  all-months `list_intake_folders(p_query)` RPC (name, id, month/year, lock
+  status, beneficiary count). Selecting an existing folder sends its id as
+  `p_folder_id` to `commit_intake` so no duplicate folder is created; leaving
+  the selection empty preserves the automatic monthly `Unified intake` folder.
+  In demo mode, the picker states that folders are browser-local and not used.
+- **Temporary unlock window:** `organizations.folder_unlock_default_minutes`
+  (default 15, check 5–120) is editable by admins in Settings through
+  `get_record_security_settings()` / `set_record_security_settings(integer)`;
+  the setter is admin-only and audited. `create_record_folder` now accepts a
+  null timeout and falls back to the org default, while explicit timeouts stay
+  validated 5–120. `record_folder_unlock_expires_at(folder_id)` exposes the
+  current user's session expiry (also included as `unlocked_until` in
+  `list_record_folders`). The Clients screen shows a ticking countdown on
+  unlocked folders and in the selected-folder banner, auto-relocks on expiry,
+  and, if a user is actively editing when the window expires, hides the edit
+  modal behind `UnlockFolderModal` without discarding the draft and restores it
+  after re-unlock. `unlock_success` audit details now include folder id/name,
+  user, unlock time, expiry, and duration (rendered in the audit log).
+- **Migration:** `supabase/migrations/20261219120000_intake_folder_picker_unlock_window.sql`
+  is a forward migration; no applied migration was modified. **Authored but
+  not yet applied remotely to `zdtaludwhxnjutosrnvi`** — remote mutation
+  requires explicit user confirmation; apply with `supabase db query --file`
+  (not `db push`, because `0011` remains intentionally unapplied) and record
+  with `migration repair`. Until applied, the server-side RPCs/settings do not
+  exist in production.
+
+Verification: `npm run test`, `npx tsc --noEmit -p .`, targeted ESLint on
+changed files, `npm run build` and `npm run build:demo`. Browser check of the
+production `dist/index.html` showed `StartupBlocked`; the demo artifact booted
+and completed the wizard through Review, showing the honest demo-mode folder
+note. The demo saved-confirmation copy no longer claims server folder filing.
+
+---
+
 ## 2026-12-19 - Unified client intake wizard and consent-gated writes
 
 Merged the Dashboard Demographics and Medical Review slots into one five-step

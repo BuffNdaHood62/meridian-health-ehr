@@ -274,6 +274,8 @@ export interface RecordFolder {
   beneficiaryCount: number;
   passwordProtected: boolean;
   unlocked: boolean;
+  /** Exact expiry of the current user's unlock session, when unlocked. */
+  unlockedUntil: string | null;
   sessionTimeoutMinutes: number;
   canManage: boolean;
   canManagePassword: boolean;
@@ -403,6 +405,27 @@ export interface IntakeCommitInput {
   beneficiaryVersion: number;
   consent: ClinicalConsent;
   idempotencyKey: string;
+  /** Existing folder to reuse; null files into the monthly Unified intake folder. */
+  folderId?: string | null;
+}
+
+/** An existing record folder displayed by the intake folder picker. */
+export interface IntakeFolder {
+  id: string;
+  monthId: string;
+  name: string;
+  year: number;
+  month: number;
+  beneficiaryCount: number;
+  passwordProtected: boolean;
+  unlocked: boolean;
+  unlockedUntil: string | null;
+  sessionTimeoutMinutes: number;
+  createdAt?: string | null;
+}
+
+export interface RecordSecuritySettings {
+  defaultUnlockMinutes: number;
 }
 
 export interface IntakeCommitResult {

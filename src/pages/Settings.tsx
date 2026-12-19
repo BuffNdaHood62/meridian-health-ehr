@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   User, Shield, Bell, Sliders, LogOut, Smartphone, KeyRound, Fingerprint,
-  Moon, Stethoscope, Mail, MessageSquare, Siren, QrCode, Users, Ban, RefreshCw,
+  Moon, Stethoscope, Mail, MessageSquare, Siren, QrCode, Users, Ban, RefreshCw, FolderLock,
 } from "lucide-react";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Card, CardHeader } from "../components/ui/Card";
@@ -20,6 +20,7 @@ import {
   approveProfileAsRole, assignRoleSlot, createRoleSlot, listTeamMembers,
   revokeRoleAssignment, suspendTeamMember, type TeamSnapshot,
 } from "../data/teamAdmin";
+import { getRecordSecuritySettings, setRecordSecuritySettings } from "../data/beneficiaryRecords";
 import { CHART_TAB_NAMES, getDefaultChartTab, saveDefaultChartTab } from "../utils/preferences";
 import { DEMO_MODE } from "../config";
 import type { MfaEnrollment, MfaStatus } from "../identity/adapter";
@@ -361,6 +362,7 @@ export default function Settings() {
               <SettingRow icon={Shield} title="Auto-lock session" desc="Sessions stay open until you sign out">
                 <Badge tone="slate" dot>Disabled</Badge>
               </SettingRow>
+              {mode === "supabase" && isAdmin && <FolderUnlockSettingsRow />}
             </div>
           </Card>
 
@@ -456,6 +458,69 @@ export default function Settings() {
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function FolderUnlockSettingsRow() {
+  const [minutes, setMinutes] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    getRecordSecuritySettings()
+      .then((settings) => { if (alive) setMinutes(settings.defaultUnlockMinutes); })
+      .catch((err) => { if (alive) setError(err instanceof Error ? err.message : "Could not load the folder unlock setting."); });
+    return () => { alive = false; };
+  }, []);
+
+  const save = async (next: number) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const saved = await setRecordSecuritySettings(next);
+      setMinutes(saved.defaultUnlockMinutes);
+      setNotice(`New folders will lock again after ${saved.defaultUnlockMinutes} minutes.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save the folder unlock setting.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const options = Array.from(new Set([5, 10, 15, 30, 60, 120, minutes ?? 15])).sort((a, b) => a - b);
+
+  return (
+    <div data-testid="settings-folder-unlock-panel">
+      <SettingRow
+        icon={FolderLock}
+        title="Folder unlock window"
+        desc="Default unlock duration for new password-protected folders (5–120 minutes). Existing folders keep their own timeout."
+      >
+        {minutes === null ? (
+          <span className="text-xs text-slate-400">Loading…</span>
+        ) : (
+          <select
+            value={minutes}
+            disabled={busy}
+            onChange={(event) => void save(Number(event.target.value))}
+            aria-label="Default folder unlock window"
+            data-testid="settings-folder-unlock-select"
+            className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-300 disabled:opacity-50"
+          >
+            {options.map((value) => (
+              <option key={value} value={value}>{value} minutes</option>
+            ))}
+          </select>
+        )}
+      </SettingRow>
+      {error && <ErrorNote message={error} testId="settings-folder-unlock-error" />}
+      {notice && (
+        <p className="pb-3 text-xs font-medium text-emerald-700" data-testid="settings-folder-unlock-notice">{notice}</p>
+      )}
     </div>
   );
 }

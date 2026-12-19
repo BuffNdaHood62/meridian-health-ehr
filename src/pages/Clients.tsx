@@ -10,14 +10,15 @@ import { Card, CardHeader } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
 import { ErrorNote } from "../components/ui/ErrorNote";
 import { Modal } from "../components/ui/Modal";
+import { UnlockCountdown } from "../components/beneficiary-records/UnlockCountdown";
 import {
   AccessManagerModal, ConfirmDeleteModal, FolderFormModal, FolderPasswordModal,
   MeasurementFormModal, BeneficiaryFormModal, UnlockFolderModal, VisitFormModal,
 } from "../components/beneficiary-records/RecordForms";
 import {
   addHealthMeasurement, addRecordBeneficiary, addRecordVisit, closeRecordFolder, createRecordFolder,
-  createRecordMonth, deleteRecordFolder, getRecordAccess, listRecordAccessLogs,
-  listRecordFolders, listHealthMeasurements, listRecordMonths, listRecordBeneficiaries,
+  createRecordMonth, deleteRecordFolder, getRecordAccess, getRecordSecuritySettings,
+  listRecordAccessLogs, listRecordFolders, listHealthMeasurements, listRecordMonths, listRecordBeneficiaries,
   listRecordVisits, monthLabel, removeRecordBeneficiary, renameRecordFolder, setRecordFolderPassword,
   unlockRecordFolder, updateHealthMeasurement, updateRecordBeneficiary,
 } from "../data/beneficiaryRecords";
@@ -121,6 +122,8 @@ export default function Clients() {
   const [editingFolder, setEditingFolder] = useState<RecordFolder | null>(null);
   const [passwordFolder, setPasswordFolder] = useState<RecordFolder | null>(null);
   const [unlockFolder, setUnlockFolder] = useState<RecordFolder | null>(null);
+  const [expiredUnlockFolder, setExpiredUnlockFolder] = useState<RecordFolder | null>(null);
+  const [defaultUnlockMinutes, setDefaultUnlockMinutes] = useState(15);
   const [deleteFolder, setDeleteFolder] = useState<RecordFolder | null>(null);
   const [beneficiaryFormOpen, setBeneficiaryFormOpen] = useState(false);
   const [editingBeneficiary, setEditingBeneficiary] = useState<Beneficiary | null>(null);
@@ -143,6 +146,7 @@ export default function Clients() {
   const urlMembershipId = searchParams.get("membershipId");
   const urlTab = searchParams.get("tab") === "measurements" ? "measurements" : "visits";
   const suppressUrlSync = useRef(false);
+  const folderReqRef = useRef(0);
 
   // Keep the URL as the shareable source of truth for the current selection.
   useEffect(() => {
@@ -213,9 +217,12 @@ export default function Clients() {
   };
 
   const refreshFolders = async (monthId: string) => {
+    const seq = ++folderReqRef.current;
     const rows = await listRecordFolders(monthId);
-    setFolders(rows);
-    setSelectedFolder((current) => current ? rows.find((folder) => folder.id === current.id) ?? current : current);
+    if (seq === folderReqRef.current) {
+      setFolders(rows);
+      setSelectedFolder((current) => current ? rows.find((folder) => folder.id === current.id) ?? current : current);
+    }
     return rows;
   };
 
@@ -263,6 +270,15 @@ export default function Clients() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !access?.canManage) return;
+    let active = true;
+    getRecordSecuritySettings()
+      .then((settings) => { if (active) setDefaultUnlockMinutes(settings.defaultUnlockMinutes); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [access?.canManage]);
 
   const openMonth = async (month: RecordMonth) => {
     setError("");
@@ -312,6 +328,7 @@ export default function Clients() {
   const openFolder = async (folder: RecordFolder) => {
     setError("");
     setNotice("");
+    setExpiredUnlockFolder(null);
     if (folder.passwordProtected && !folder.unlocked) {
       setUnlockFolder(folder);
       return;
@@ -331,13 +348,51 @@ export default function Clients() {
   };
 
   const submitUnlock = async (password: string) => {
-    if (!unlockFolder || !selectedMonth) return;
-    const result = await unlockRecordFolder(unlockFolder.id, password);
+    const target = expiredUnlockFolder ?? unlockFolder;
+    if (!target || !selectedMonth) return;
+    const result = await unlockRecordFolder(target.id, password);
     if (!result.ok) throw new Error(unlockMessage(result));
     const rows = await refreshFolders(selectedMonth.id);
-    const updated = rows.find((folder) => folder.id === unlockFolder.id);
+    const updated = rows.find((folder) => folder.id === target.id);
+    const wasExpired = expiredUnlockFolder?.id === target.id;
+    if (wasExpired) {
+      if (updated) setSelectedFolder(updated);
+      setExpiredUnlockFolder(null);
+      setUnlockFolder(null);
+      setNotice(`${updated?.name ?? target.name} unlocked again until ${result.expiresAt ? formatDateTime(result.expiresAt) : "the session expires"}.`);
+      return;
+    }
     if (updated) await openFolder(updated);
     setNotice(`Folder unlocked until ${result.expiresAt ? formatDateTime(result.expiresAt) : "the session expires"}.`);
+  };
+
+  const folderEditing = Boolean(
+    folderFormOpen || passwordFolder || beneficiaryFormOpen || measurementFormOpen || visitFormOpen
+    || deleteFolder || deleteBeneficiary || importingVisits,
+  );
+
+  const handleFolderExpired = (folderId: string) => {
+    const folder = selectedFolder?.id === folderId ? selectedFolder : folders.find((row) => row.id === folderId);
+    if (!folder) return;
+    const locked: RecordFolder = { ...folder, unlocked: false, unlockedUntil: null };
+    setFolders((rows) => rows.map((row) => row.id === folderId ? { ...row, unlocked: false, unlockedUntil: null } : row));
+    setSelectedFolder((current) => current && current.id === folderId ? { ...current, unlocked: false, unlockedUntil: null } : current);
+    if (selectedFolder?.id === folderId && folderEditing) {
+      setExpiredUnlockFolder(locked);
+      setNotice(`Unlock window expired. ${folder.name} locked again while you were editing — re-enter the folder password to continue.`);
+    } else {
+      setNotice(`Unlock window expired. ${folder.name} is locked again.`);
+    }
+    if (selectedMonth) {
+      const seq = ++folderReqRef.current;
+      listRecordFolders(selectedMonth.id)
+        .then((rows) => {
+          if (seq !== folderReqRef.current) return;
+          setFolders(rows);
+          setSelectedFolder((current) => current ? rows.find((row) => row.id === current.id) ?? current : current);
+        })
+        .catch(() => undefined);
+    }
   };
 
   const closeFolder = async () => {
@@ -586,6 +641,8 @@ export default function Clients() {
     const value = query.trim().toLowerCase();
     return !value || beneficiary.fullName.toLowerCase().includes(value) || (beneficiary.registrationNumber ?? "").toLowerCase().includes(value);
   });
+
+  const unlockTarget = expiredUnlockFolder ?? unlockFolder;
 
   const breadcrumbs = [
     { label: "Clients" },
@@ -878,8 +935,17 @@ export default function Clients() {
                         <p className="text-xs text-slate-500">{folder.beneficiaryCount} beneficiary{folder.beneficiaryCount === 1 ? "" : "s"}</p>
                       </div>
                     </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1">
                     {folder.passwordProtected && <Badge tone={folder.unlocked ? "green" : "amber"}>{folder.unlocked ? "Unlocked" : "Locked"}</Badge>}
+                    {folder.passwordProtected && folder.unlocked && folder.unlockedUntil && (
+                      <UnlockCountdown
+                        expiresAt={folder.unlockedUntil}
+                        onExpire={() => handleFolderExpired(folder.id)}
+                        testId={`record-folder-countdown-${folder.id}`}
+                      />
+                    )}
                   </div>
+                </div>
                   <div className="mt-5 flex flex-wrap items-center gap-2">
                     <button onClick={() => openFolder(folder)} data-testid={`record-open-folder-${folder.id}`} className="min-h-11 flex-1 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
                       {folder.passwordProtected && !folder.unlocked ? <LockKeyhole className="mr-2 inline h-4 w-4" /> : <FolderOpen className="mr-2 inline h-4 w-4" />}
@@ -906,6 +972,26 @@ export default function Clients() {
             })}
           </div>
         )
+      )}
+
+      {selectedFolder && selectedFolder.passwordProtected && selectedFolder.unlocked && (
+        <div
+          className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3"
+          data-testid="record-folder-unlock-banner"
+        >
+          <p className="flex items-center gap-2 text-sm font-medium text-amber-900">
+            <LockKeyhole className="h-4 w-4 shrink-0" />
+            <span>
+              Temporarily unlocked for your account
+              {selectedFolder.unlockedUntil ? " — the folder re-locks automatically when the window ends." : "."}
+            </span>
+          </p>
+          <UnlockCountdown
+            expiresAt={selectedFolder.unlockedUntil}
+            onExpire={() => handleFolderExpired(selectedFolder.id)}
+            testId="record-folder-unlock-countdown"
+          />
+        </div>
       )}
 
       {selectedFolder && !selectedBeneficiary && (
@@ -1039,44 +1125,52 @@ export default function Clients() {
 
       <FolderFormModal
         open={folderFormOpen}
+        suspended={expiredUnlockFolder !== null}
         onClose={() => setFolderFormOpen(false)}
         initialName={editingFolder?.name ?? ""}
         canSetPassword={access.canManagePassword && !editingFolder}
+        defaultTimeoutMinutes={defaultUnlockMinutes}
         onSubmit={submitFolder}
       />
       <FolderPasswordModal
         open={passwordFolder !== null}
+        suspended={expiredUnlockFolder !== null}
         onClose={() => setPasswordFolder(null)}
         folderName={passwordFolder?.name ?? ""}
         passwordProtected={passwordFolder?.passwordProtected ?? false}
-        sessionTimeoutMinutes={passwordFolder?.sessionTimeoutMinutes ?? 15}
+        sessionTimeoutMinutes={passwordFolder?.sessionTimeoutMinutes ?? defaultUnlockMinutes}
         onSubmit={submitFolderPassword}
       />
       <UnlockFolderModal
-        open={unlockFolder !== null}
-        onClose={() => setUnlockFolder(null)}
-        folderName={unlockFolder?.name ?? ""}
+        open={unlockTarget !== null}
+        onClose={() => { setUnlockFolder(null); setExpiredUnlockFolder(null); }}
+        folderName={unlockTarget?.name ?? ""}
+        expired={expiredUnlockFolder !== null}
         onSubmit={submitUnlock}
       />
       <BeneficiaryFormModal
         open={beneficiaryFormOpen}
+        suspended={expiredUnlockFolder !== null}
         onClose={() => setBeneficiaryFormOpen(false)}
         beneficiary={editingBeneficiary ?? undefined}
         onSubmit={submitBeneficiary}
       />
       <MeasurementFormModal
         open={measurementFormOpen}
+        suspended={expiredUnlockFolder !== null}
         onClose={() => setMeasurementFormOpen(false)}
         measurement={editingMeasurement ?? undefined}
         onSubmit={submitMeasurement}
       />
       <VisitFormModal
         open={visitFormOpen}
+        suspended={expiredUnlockFolder !== null}
         onClose={() => setVisitFormOpen(false)}
         onSubmit={submitVisit}
       />
       <ConfirmDeleteModal
         open={deleteFolder !== null}
+        suspended={expiredUnlockFolder !== null}
         onClose={() => setDeleteFolder(null)}
         title="Delete folder"
         description="Only empty folders can be deleted. Remove clients first to preserve their health history."
@@ -1085,6 +1179,7 @@ export default function Clients() {
       />
       <ConfirmDeleteModal
         open={deleteBeneficiary !== null}
+        suspended={expiredUnlockFolder !== null}
         onClose={() => setDeleteBeneficiary(null)}
         title="Remove client"
         description="This removes the client and their measurements from this month. Clients in other months are not affected."
@@ -1103,6 +1198,12 @@ export default function Clients() {
                 <span className="text-xs text-slate-400">{formatDateTime(log.createdAt)}</span>
               </div>
               <p className="mt-1 text-xs text-slate-500">{log.userName || "System"}{log.folderName ? ` · ${log.folderName}` : ""}</p>
+              {log.action === "unlock_success" && typeof log.detail?.duration_minutes === "number" && (
+                <p className="mt-1 text-xs text-slate-500">
+                  Unlocked for {String(log.detail.duration_minutes)} minute{log.detail.duration_minutes === 1 ? "" : "s"}
+                  {typeof log.detail.expires_at === "string" ? ` · expires ${formatDateTime(log.detail.expires_at)}` : ""}
+                </p>
+              )}
             </div>
           ))}
         </div>

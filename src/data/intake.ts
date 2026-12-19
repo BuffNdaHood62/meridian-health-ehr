@@ -118,6 +118,7 @@ async function commitServer(input: IntakeCommitInput): Promise<IntakeCommitResul
     p_beneficiary_version: input.beneficiaryVersion,
     p_consent: input.consent,
     p_idempotency_key: input.idempotencyKey,
+    p_folder_id: input.folderId ?? null,
   });
   return { id: row.id, beneficiaryId: row.beneficiary_id, inserted: row.inserted };
 }

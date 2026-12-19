@@ -3,10 +3,14 @@ import { emptyConsent } from "../utils/consent";
 import {
   addRecordBeneficiary,
   addRecordVisit,
+  createRecordFolder,
+  getRecordSecuritySettings,
+  listIntakeFolders,
   listRecordBeneficiaries,
   listRecordFolders,
   listRecordMonths,
   listRecordVisits,
+  setRecordSecuritySettings,
   unlockRecordFolder,
 } from "./beneficiaryRecords";
 
@@ -219,5 +223,87 @@ describe("beneficiary records data client", () => {
     });
 
     await expect(listRecordFolders("month-1")).rejects.toThrow("FOLDER_LOCKED");
+  });
+
+  it("maps folder unlock expiry and sends a null default timeout on create", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: [{
+        id: "folder-1",
+        month_id: "month-1",
+        name: "Community Care",
+        beneficiary_count: 2,
+        password_protected: true,
+        unlocked: true,
+        unlocked_until: "2026-12-19T10:15:00Z",
+        session_timeout_minutes: 30,
+        can_manage: true,
+        can_manage_password: true,
+      }],
+      error: null,
+    });
+    const rows = await listRecordFolders("month-1");
+    expect(rows[0].unlockedUntil).toBe("2026-12-19T10:15:00Z");
+    expect(rows[0].sessionTimeoutMinutes).toBe(30);
+
+    mocks.rpc.mockResolvedValue({ data: { ok: true, id: "folder-2", name: "New folder" }, error: null });
+    await createRecordFolder({ monthId: "month-1", name: "New folder" });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("create_record_folder", {
+      p_month_id: "month-1",
+      p_name: "New folder",
+      p_password: null,
+      p_session_timeout_minutes: null,
+    });
+
+    await createRecordFolder({ monthId: "month-1", name: "Timed", password: "longpassword", sessionTimeoutMinutes: 60 });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("create_record_folder", {
+      p_month_id: "month-1",
+      p_name: "Timed",
+      p_password: "longpassword",
+      p_session_timeout_minutes: 60,
+    });
+  });
+
+  it("maps the intake folder picker and workspace unlock setting RPCs", async () => {
+    mocks.rpc.mockResolvedValue({
+      data: [{
+        id: "folder-1",
+        month_id: "month-1",
+        name: "Family Support",
+        year: 2026,
+        month: 12,
+        beneficiary_count: 3,
+        password_protected: true,
+        unlocked: false,
+        unlocked_until: null,
+        session_timeout_minutes: 15,
+        created_at: "2026-12-01T08:00:00Z",
+      }],
+      error: null,
+    });
+    const folders = await listIntakeFolders("family");
+    expect(mocks.rpc).toHaveBeenLastCalledWith("list_intake_folders", { p_query: "family" });
+    expect(folders).toEqual([{
+      id: "folder-1",
+      monthId: "month-1",
+      name: "Family Support",
+      year: 2026,
+      month: 12,
+      beneficiaryCount: 3,
+      passwordProtected: true,
+      unlocked: false,
+      unlockedUntil: null,
+      sessionTimeoutMinutes: 15,
+      createdAt: "2026-12-01T08:00:00Z",
+    }]);
+
+    mocks.rpc.mockResolvedValueOnce({ data: { default_unlock_minutes: 20 }, error: null });
+    await expect(getRecordSecuritySettings()).resolves.toEqual({ defaultUnlockMinutes: 20 });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("get_record_security_settings", {});
+
+    mocks.rpc.mockResolvedValueOnce({ data: { ok: true, default_unlock_minutes: 45 }, error: null });
+    await expect(setRecordSecuritySettings(45)).resolves.toEqual({ defaultUnlockMinutes: 45 });
+    expect(mocks.rpc).toHaveBeenLastCalledWith("set_record_security_settings", {
+      p_default_unlock_minutes: 45,
+    });
   });
 });
