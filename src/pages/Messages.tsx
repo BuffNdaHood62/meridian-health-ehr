@@ -204,7 +204,7 @@ export default function Messages() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search messages…"
-                className={inputCls}
+                className={cn(inputCls, "pl-8")}
               />
             </div>
           </div>
