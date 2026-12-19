@@ -4,6 +4,24 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-12-19 - Fix Clients record selection being dropped by URL sync
+
+Fixed a Clients screen glitch where clicking a client inside a folder briefly
+opened the record and then snapped back to the folder list: selecting a client
+wrote `membershipId` to the URL, which triggered the one-shot URL restore
+effect to reset selection; while it fetched, the URL sync effect stripped
+`membershipId` again, so the restore exited without reselecting the client.
+`src/utils/clientsSelection.ts` (with tests) now builds/keys the selection
+query; internal selection writes mark the URL as already applied so the restore
+effect skips them, and the restore effect suppresses URL sync for the whole
+fetch instead of clearing the flag on the first render. Initial shared links
+are preserved until boot completes and the restore runs.
+
+Verification: `npm run test` (106 tests), `npx tsc --noEmit -p .`, targeted
+ESLint, both builds, and browser checks of the production and demo artifacts.
+
+---
+
 ## 2026-12-19 - Intake folder picker and temporary folder unlock window
 
 Two Commit Intake additions built on the existing record primitives rather than

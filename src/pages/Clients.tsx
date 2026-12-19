@@ -28,6 +28,7 @@ import type {
   Beneficiary, ClinicalVisit, ClinicalVisitInput, WwwVisitEntry,
 } from "../types";
 import { formatDateTime } from "../utils/format";
+import { buildRecordSelectionParams, recordSelectionKey } from "../utils/clientsSelection";
 import { ensureSeeded } from "../utils/wwwRecords";
 import { cn } from "../utils/cn";
 
@@ -145,31 +146,42 @@ export default function Clients() {
   const urlFolderId = searchParams.get("folderId");
   const urlMembershipId = searchParams.get("membershipId");
   const urlTab = searchParams.get("tab") === "measurements" ? "measurements" : "visits";
-  const suppressUrlSync = useRef(false);
+  const urlAppliedRef = useRef<string | null>(null);
+  const applyingUrlRef = useRef(false);
   const folderReqRef = useRef(0);
+  const urlKey = recordSelectionKey({
+    monthId: urlMonthId,
+    folderId: urlFolderId,
+    membershipId: urlMembershipId,
+  });
 
   // Keep the URL as the shareable source of truth for the current selection.
   useEffect(() => {
-    if (suppressUrlSync.current) {
-      suppressUrlSync.current = false;
-      return;
-    }
-    const next = new URLSearchParams();
-    if (selectedMonth) next.set("monthId", selectedMonth.id);
-    if (selectedFolder) next.set("folderId", selectedFolder.id);
-    if (selectedBeneficiary) {
-      next.set("membershipId", selectedBeneficiary.membershipId);
-      next.set("tab", urlTab);
-    }
-    const current = searchParams.toString();
-    if (next.toString() !== current) setSearchParams(next, { replace: true });
-  }, [selectedMonth, selectedFolder, selectedBeneficiary, urlTab, searchParams, setSearchParams]);
+    if (applyingUrlRef.current) return;
+    const next = buildRecordSelectionParams({
+      monthId: selectedMonth?.id,
+      folderId: selectedFolder?.id,
+      membershipId: selectedBeneficiary?.membershipId,
+      tab: selectedBeneficiary ? urlTab : null,
+    });
+    const nextText = next.toString();
+    if (nextText === searchParams.toString()) return;
+    // Preserve an initial shared link until the one-shot restore runs.
+    if (!selectedMonth && urlMonthId && urlAppliedRef.current === null) return;
+    // Mark this URL as already reflected in state so the restore effect skips it.
+    urlAppliedRef.current = recordSelectionKey({
+      monthId: next.get("monthId"),
+      folderId: next.get("folderId"),
+      membershipId: next.get("membershipId"),
+    });
+    setSearchParams(next, { replace: true });
+  }, [selectedMonth, selectedFolder, selectedBeneficiary, urlTab, urlMonthId, searchParams, setSearchParams]);
 
   const applyUrlSelection = useCallback(async () => {
     if (!urlMonthId || !months.length) return;
     const month = months.find((row) => row.id === urlMonthId);
     if (!month) return;
-    suppressUrlSync.current = true;
+    applyingUrlRef.current = true;
     setSelectedMonth(month);
     setSelectedFolder(null);
     setSelectedBeneficiary(null);
@@ -195,19 +207,18 @@ export default function Clients() {
     } catch (err) {
       setError(messageOf(err));
     } finally {
+      applyingUrlRef.current = false;
       setStageLoading(false);
     }
     // One-shot deep-link restore guarded by urlAppliedRef below; refresh
     // helpers are re-created per render but only re-run when the URL keys change.
   }, [urlMonthId, urlFolderId, urlMembershipId, months]);
 
-  const urlAppliedRef = useRef<string | null>(null);
   useEffect(() => {
-    const key = `${urlMonthId ?? ""}|${urlFolderId ?? ""}|${urlMembershipId ?? ""}`;
-    if (!urlMonthId || urlAppliedRef.current === key) return;
-    urlAppliedRef.current = key;
+    if (!urlMonthId || !months.length || urlAppliedRef.current === urlKey) return;
+    urlAppliedRef.current = urlKey;
     void applyUrlSelection();
-  }, [applyUrlSelection, urlFolderId, urlMembershipId, urlMonthId]);
+  }, [applyUrlSelection, months.length, urlKey, urlMonthId]);
 
   const refreshMonths = async () => {
     const rows = await listRecordMonths();
