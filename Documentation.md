@@ -30,6 +30,12 @@ introduced the function applied cleanly and no harness had called it.
   harness was re-run against the applied function (rolled back) and passed;
   read-only probes confirm the fixed definition, `authenticated` EXECUTE and no
   `anon` EXECUTE. `0011` remains intentionally unapplied.
+- The Dashboard Identify step no longer lists clients on mount. Like the
+  Messages recipient autocomplete, it searches only when the input has a
+  non-empty query (debounced) and renders matches in a floating dropdown under
+  the field while focused; selecting a suggestion clears the query, and blur
+  closes the dropdown. `testid="intake-results"` now lives on the dropdown and
+  each row is `testid="intake-suggestion"`.
 
 ---
 

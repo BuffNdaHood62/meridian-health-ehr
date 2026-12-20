@@ -178,6 +178,7 @@ export function IntakeWizard() {
   const [client, setClient] = useState<IntakeClient | null>(null);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<IntakeClient[]>([]);
+  const [resultsFocused, setResultsFocused] = useState(false);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
   const [newName, setNewName] = useState("");
@@ -250,10 +251,18 @@ export function IntakeWizard() {
 
   useEffect(() => {
     let active = true;
+    const trimmed = query.trim();
+    if (!trimmed) {
+      // Suggestions are type-ahead only; never list the whole client registry.
+      setResults([]);
+      setSearchError("");
+      setSearching(false);
+      return;
+    }
     setSearching(true);
     setSearchError("");
     const timer = window.setTimeout(() => {
-      searchIntakeClients(query)
+      searchIntakeClients(trimmed)
         .then((rows) => { if (active) setResults(rows); })
         .catch((err) => { if (active) setSearchError(messageOf(err)); })
         .finally(() => { if (active) setSearching(false); });
@@ -279,6 +288,10 @@ export function IntakeWizard() {
     clientRef.current = next;
     versionsRef.current[next.id] = next.version;
     setClient(next);
+    setQuery("");
+    setResults([]);
+    setSearchError("");
+    setResultsFocused(false);
     setDemographics(d);
     demographicsRef.current = d;
     setSaveState("idle");
@@ -621,34 +634,46 @@ export function IntakeWizard() {
                     autoFocus
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
+                    onFocus={() => setResultsFocused(true)}
+                    onBlur={() => setResultsFocused(false)}
                     placeholder="Registration number or name"
+                    autoComplete="off"
                     data-testid="intake-search"
                     className={cn(inputCls, "pl-9")}
                   />
+                  {resultsFocused && query.trim() !== "" && !searchError && (
+                    <div
+                      className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg"
+                      data-testid="intake-results"
+                    >
+                      {searching && <p className="px-3 py-2.5 text-xs text-slate-500">Searching…</p>}
+                      {!searching && results.length === 0 && (
+                        <p className="px-3 py-2.5 text-xs text-slate-500">No matching client. Create one below.</p>
+                      )}
+                      {!searching && results.map((row) => (
+                        <button
+                          key={row.id}
+                          type="button"
+                          onMouseDown={(event) => event.preventDefault()}
+                          onClick={() => chooseClient(row)}
+                          data-testid="intake-suggestion"
+                          className="flex min-h-12 w-full items-center justify-between gap-3 px-3 py-2 text-left transition-colors hover:bg-slate-50"
+                        >
+                          <span className="min-w-0">
+                            <span className="block truncate text-sm font-semibold text-slate-800">{row.fullName}</span>
+                            <span className="block truncate text-xs text-slate-500">
+                              {row.registrationNumber || "No registration number"}
+                              {row.demographics.dob ? ` · DOB ${row.demographics.dob}` : ""}
+                            </span>
+                          </span>
+                          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </label>
               {searchError && <p className="mt-2 text-xs font-medium text-rose-600">{searchError}</p>}
-              <div className="mt-2 space-y-2" data-testid="intake-results">
-                {searching && <p className="text-xs text-slate-500">Searching…</p>}
-                {!searching && results.length === 0 && <p className="text-xs text-slate-500">No matching client. Create one below.</p>}
-                {results.map((row) => (
-                  <button
-                    key={row.id}
-                    type="button"
-                    onClick={() => chooseClient(row)}
-                    className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2 text-left transition-colors hover:border-brand-300 hover:bg-brand-50/40"
-                  >
-                    <span>
-                      <span className="block text-sm font-semibold text-slate-800">{row.fullName}</span>
-                      <span className="block text-xs text-slate-500">
-                        {row.registrationNumber || "No registration number"}
-                        {row.demographics.dob ? ` · DOB ${row.demographics.dob}` : ""}
-                      </span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
-                  </button>
-                ))}
-              </div>
             </div>
 
             <div className="rounded-xl border border-dashed border-slate-300 p-4">
