@@ -14,8 +14,8 @@ causes: `messages_write` demanded `role_allows('messages','insert')`, and the
 accepted only a single `recipient` string, so there was no way to address a
 group. Both are fixed in SQL, not by weakening the check.
 
-- `supabase/migrations/20261220120000_group_messaging.sql` (forward-only, authored
-  **but not applied** to `zdtaludwhxnjutosrnvi`): adds `message_threads`
+- `supabase/migrations/20261220120000_group_messaging.sql` (forward-only): adds
+  `message_threads`
   (subject, broadcast flag/scope, creator) and `thread_participants`
   (per-user read watermark), adds `messages.thread_id` plus
   `insert_seq bigint generated always as identity` (deterministic order for
@@ -68,11 +68,18 @@ group send, broadcast scope/count/label, empty autocomplete and empty folder
 state. `supabase/tests/group_messaging.sql` (rolled-back harness) was executed
 against the production project inside `begin; … rollback;` with no errors, and a
 read-only probe afterwards confirmed the new tables/columns/RPCs and the admin
-grant were absent — the rollback held. **The migration is not applied yet**;
-`0011` is still intentionally unapplied, so it must go in with
-`supabase db query --remote --file` + `migration repair`, never `db push`.
-Until it is applied, production keeps the old single-recipient policy (and the
-admin send failure), and the thread-aware client has no server counterpart there.
+grant were absent — the rollback held. **Applied to `zdtaludwhxnjutosrnvi` on
+2026-12-20** with `supabase db query --remote --file` (the file wraps itself in
+`begin; … commit;`) and recorded with
+`supabase migration repair --remote --status applied 20261220120000`; `0011`
+remains intentionally unapplied, so `db push` was not used. Post-apply probes:
+`messages.thread_id` is `not null` with **0 orphan messages**, the one legacy
+message was backfilled into one thread with 9 participants (its free-text
+recipient did not resolve to a member, so the documented fallback preserved
+org-wide visibility), the admin `messages.insert` grant exists, `messages_write`
+is gone while `messages_read` remains, all 9 messaging functions exist, RLS is on
+for both new tables, `authenticated` has SELECT but **no INSERT** on them, and
+`anon` has no EXECUTE on any messaging RPC while `authenticated` does.
 
 ---
 
