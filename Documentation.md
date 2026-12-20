@@ -4,6 +4,35 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-12-20 - Fix Dashboard intake search SQL alias error
+
+The Dashboard intake step showed `missing FROM-clause entry for table "b"` under
+"Find an existing client". The search effect runs `searchIntakeClients("")` on
+mount, which calls `search_intake_beneficiaries`; that function's inner subquery
+filtered on `b.full_name` / `b.registration_number` while `b` was the alias of
+the subquery itself, so the name was not in scope inside it (SQLSTATE `42P01`).
+PL/pgSQL only validates embedded SQL at execution time, so the migration that
+introduced the function applied cleanly and no harness had called it.
+
+- `supabase/migrations/20261220150000_fix_intake_search_alias.sql` (forward
+  only) recreates `search_intake_beneficiaries` with the same signature, return
+  shape and grants; the inner query now aliases `public.beneficiaries ben` and
+  filters on `ben.*`. Grants are re-applied (`authenticated` only) and the
+  migration asserts `anon` has no EXECUTE.
+- `supabase/tests/intake_search.sql` is a rolled-back harness with a synthetic
+  doctor + `health_staff` entitlement and two invented beneficiaries. It asserts
+  the empty-query call returns the probe client (the failing call), name and
+  registration-number partial matches work without leaking the other probe, and
+  a no-match query returns `[]`.
+- The migration + harness were dry-run against `zdtaludwhxnjutosrnvi` inside
+  `begin; … rollback;`, then the migration was **applied on 2026-12-20** with
+  `supabase db query --remote --file` and recorded via `migration repair`. The
+  harness was re-run against the applied function (rolled back) and passed;
+  read-only probes confirm the fixed definition, `authenticated` EXECUTE and no
+  `anon` EXECUTE. `0011` remains intentionally unapplied.
+
+---
+
 ## 2026-12-20 - Threaded secure messaging with recipient search and broadcasts
 
 Secure Messages became a conversation model without changing the screen's
