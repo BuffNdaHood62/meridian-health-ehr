@@ -51,6 +51,9 @@ export function Modal({
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   const requestClose = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
@@ -58,9 +61,9 @@ export function Modal({
     closeTimer.current = window.setTimeout(() => {
       closingRef.current = false;
       setClosing(false);
-      onClose();
+      onCloseRef.current();
     }, 180);
-  }, [onClose]);
+  }, []);
 
   useEffect(() => {
     if (!open) return;

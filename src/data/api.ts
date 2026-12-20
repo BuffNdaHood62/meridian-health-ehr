@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 import { supabase, isSupabaseConfigured, requireBackend } from "../lib/supabase";
 import { DEMO_DATA_ALLOWED } from "../env";
 import { patients as mockPatients, messages as mockMessages, alerts as mockAlerts, appointments as mockAppointments } from "./mockData";
-import type { Patient, Message, Alert, Appointment } from "../types";
+import { USERS, type Role } from "../users";
+import type {
+  Patient, Message, Alert, Appointment,
+  MessageRecipient, MessageBroadcastScopeOption, MessageThreadSummary, MessageThreadDetail,
+  SendMessageInput, SendMessageResult,
+} from "../types";
 
 // ============================================================================
 // Async data layer. Returns the EXISTING domain types so page render code is
@@ -149,56 +154,444 @@ export async function loadPatient(id: string): Promise<Patient | null> {
   return assemblePatient(p, children);
 }
 
-export async function loadMessages(): Promise<Message[]> {
-  if (demoFallback("loadMessages")) return mockMessages;
-  // sender embed: from_profile -> profiles.full_name gives a displayable name.
-  const { data, error } = await supabase
-    .from("messages")
-    .select("*, sender:profiles(full_name)")
-    .order("created_at", { ascending: false });
-  ensure(error, "Failed to load messages");
-  return (data ?? []).map((m) => ({
-    id: m.id,
-    from: m.sender?.full_name ?? m.from_role ?? "System",
-    fromRole: m.from_role ?? "System",
-    to: m.recipient ?? undefined,
-    subject: m.subject,
-    preview: (m.body ?? "").slice(0, 80),
-    body: m.body ?? "",
-    time: m.created_at ?? "",
-    read: m.read ?? false,
-    priority: m.priority ?? "Normal",
-    category: m.category ?? "Staff",
-    sent: m.sent ?? false,
-  })) as Message[];
+// ============================================================================
+// Secure Messages — conversation threads, recipient search, broadcasts.
+//
+// Every server path is an RPC: list_message_threads(), list_thread_messages(),
+// search_message_recipients(), list_message_broadcast_scopes(), send_message()
+// and mark_message_thread_read(). The browser never inserts into messages
+// directly — that path was the production RLS failure and let senders address
+// arbitrary rows. Demo mode resolves an in-memory thread store seeded from the
+// fixture; a production build with no backend still throws via demoFallback().
+// ============================================================================
+
+const ROLE_PLURALS: Record<string, string> = {
+  doctor: "Doctors",
+  nurse: "Nurses",
+  reception: "Reception",
+  admin: "Admins",
+  lab: "Lab",
+};
+
+const MESSAGE_ERROR_COPY: Record<string, string> = {
+  FORBIDDEN: "Your role cannot use messaging in this workspace.",
+  SUBJECT_REQUIRED: "Subject is required.",
+  SUBJECT_TOO_LONG: "Subject must be 200 characters or fewer.",
+  BODY_REQUIRED: "Write a message before sending.",
+  BODY_TOO_LONG: "Message must be 8000 characters or fewer.",
+  INVALID_PRIORITY: "Choose a valid priority.",
+  INVALID_CATEGORY: "Choose a valid category.",
+  NO_RECIPIENTS: "Add at least one active recipient.",
+  RECIPIENT_UNAVAILABLE: "One or more recipients are inactive or outside this workspace.",
+  INVALID_BROADCAST_SCOPE: "Choose a valid broadcast audience.",
+  THREAD_APPEND_ONLY: "Replies go to the existing conversation only.",
+  THREAD_NOT_FOUND: "That conversation is no longer available.",
+};
+
+function readableRpcError(error: { message?: string } | null, fallback: string): string {
+  const raw = error?.message ?? fallback;
+  const key = Object.keys(MESSAGE_ERROR_COPY).find((k) => raw.includes(k));
+  return key ? MESSAGE_ERROR_COPY[key] : raw;
 }
 
-// Persist a composed message. Returns "" on success or an error message.
-// Demo mode returns "" without writing (caller keeps its in-memory prepend).
-export async function sendMessage(msg: Message): Promise<string> {
-  if (demoFallback("sendMessage")) return "";
-  const user = (await supabase.auth.getUser()).data.user;
-  if (!user) return "Not signed in.";
-  // messages.org_id is NOT NULL and RLS with-check compares it to the sender's
-  // org — resolve it from the caller's profile before inserting.
-  const { data: prof, error: profErr } = await supabase
-    .from("profiles")
-    .select("org_id")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (profErr || !prof?.org_id) return profErr?.message ?? "No organization on profile.";
-  const { error } = await supabase.from("messages").insert({
-    org_id: prof.org_id,
-    subject: msg.subject,
-    body: msg.body,
-    from_profile: user.id,
-    from_role: msg.fromRole,
-    priority: msg.priority,
-    category: msg.category,
-    recipient: msg.to ?? null,
-    sent: true,
+interface DemoThread {
+  id: string;
+  subject: string;
+  isBroadcast: boolean;
+  broadcastScope: string | null;
+  participants: MessageRecipient[];
+  messages: Message[];
+  lastReadAt: string | null;
+  updatedAt: string;
+}
+
+const DEMO_ME_ID = "demo-me";
+const DEMO_ME: MessageRecipient = { id: DEMO_ME_ID, name: "You", email: "", roles: [] };
+const DEMO_ROLE_KEYS: Role[] = ["doctor", "nurse", "reception", "admin", "lab"];
+// ponytail: browser-memory store seeded from the fixture — a reload resets
+// demo conversations. The Supabase RPC path above is the persistent upgrade.
+// The fixture directory has no emails, so demo search matches name and role.
+let demoThreadStore: DemoThread[] | null = null;
+let demoSeq = 0;
+
+function demoThreads(): DemoThread[] {
+  if (demoThreadStore) return demoThreadStore;
+  demoThreadStore = mockMessages.map((m) => ({
+    id: `demo-thread-${m.id}`,
+    subject: m.subject,
+    isBroadcast: false,
+    broadcastScope: null,
+    participants: [
+      { id: `demo-sender-${m.id}`, name: m.from, email: "", roles: [m.fromRole] },
+      DEMO_ME,
+    ],
+    messages: [m],
+    lastReadAt: m.read ? m.time : null,
+    updatedAt: m.time,
+  }));
+  return demoThreadStore;
+}
+
+function demoRecipient(u: { id: string; name: string; roles: readonly string[] }): MessageRecipient {
+  return { id: u.id, name: u.name, email: "", roles: [...u.roles] };
+}
+
+function demoTime(value: string): number {
+  const t = new Date(value).getTime();
+  return Number.isNaN(t) ? 0 : t;
+}
+
+function demoUnreadCount(t: DemoThread): number {
+  const readAt = t.lastReadAt ? demoTime(t.lastReadAt) : null;
+  return t.messages.filter(
+    (m) => !m.sent && !m.read && (readAt === null || demoTime(m.time) > readAt)
+  ).length;
+}
+
+function demoSummary(t: DemoThread): MessageThreadSummary {
+  const ordered = [...t.messages].sort((a, b) => demoTime(a.time) - demoTime(b.time));
+  return {
+    id: t.id,
+    subject: t.subject,
+    isBroadcast: t.isBroadcast,
+    broadcastScope: t.broadcastScope,
+    participantCount: t.participants.length,
+    participants: t.participants,
+    unreadCount: demoUnreadCount(t),
+    sentCount: t.messages.filter((m) => m.sent).length,
+    receivedCount: t.messages.filter((m) => !m.sent).length,
+    hasUrgent: t.messages.some((m) => m.priority === "Urgent"),
+    lastMessage: ordered[ordered.length - 1] ?? null,
+    updatedAt: t.updatedAt,
+  };
+}
+
+function demoScopeLabel(scope: string | null): string {
+  if (!scope || scope === "all") return "All workspace members";
+  const role = scope.startsWith("role:") ? scope.slice(5) : "";
+  return ROLE_PLURALS[role] ?? "Workspace members";
+}
+
+function demoThreadRecipientLabel(t: DemoThread): string {
+  if (t.isBroadcast) return demoScopeLabel(t.broadcastScope);
+  const others = t.participants.filter((p) => p.id !== DEMO_ME_ID);
+  if (!others.length) return "You";
+  const names = others.slice(0, 4).map((p) => p.name);
+  return names.join(", ") + (others.length > 4 ? ` +${others.length - 4}` : "");
+}
+
+function demoSearchRecipients(query: string): MessageRecipient[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return USERS.map((u) => {
+    const name = u.name.toLowerCase();
+    const roles = u.roles.map((r) => r.toLowerCase());
+    const rank =
+      name === q ? 0
+      : name.startsWith(q) ? 1
+      : name.includes(q) ? 2
+      : roles.some((r) => r.startsWith(q)) ? 3
+      : roles.some((r) => r.includes(q)) ? 4
+      : -1;
+    return { recipient: demoRecipient(u), rank };
+  })
+    .filter((x) => x.rank >= 0)
+    .sort((a, b) => a.rank - b.rank || a.recipient.name.localeCompare(b.recipient.name))
+    .slice(0, 8)
+    .map((x) => x.recipient);
+}
+
+function demoBroadcastScopes(): MessageBroadcastScopeOption[] {
+  return [
+    { scope: "all", label: "All workspace members", roleKey: null, memberCount: USERS.length },
+    ...DEMO_ROLE_KEYS.map((role) => ({
+      scope: `role:${role}`,
+      label: ROLE_PLURALS[role],
+      roleKey: role,
+      memberCount: USERS.filter((u) => u.roles.includes(role)).length,
+    })).filter((o) => o.memberCount > 0),
+  ];
+}
+
+async function demoSendThreadMessage(
+  input: SendMessageInput
+): Promise<{ result?: SendMessageResult; error?: string }> {
+  const store = demoThreads();
+  const subject = input.subject.trim();
+  const body = input.body.trim();
+  if (!subject) return { error: MESSAGE_ERROR_COPY.SUBJECT_REQUIRED };
+  if (!body) return { error: MESSAGE_ERROR_COPY.BODY_REQUIRED };
+  const time = new Date().toISOString();
+  const id = `demo-msg-${++demoSeq}-${Date.now()}`;
+
+  if (input.threadId) {
+    const thread = store.find((t) => t.id === input.threadId);
+    if (!thread) return { error: MESSAGE_ERROR_COPY.THREAD_NOT_FOUND };
+    thread.messages.push({
+      id, from: DEMO_ME.name, fromRole: "You", to: demoThreadRecipientLabel(thread),
+      subject: thread.subject, preview: body.slice(0, 80), body, time, read: true,
+      priority: input.priority, category: input.category, sent: true,
+    });
+    thread.updatedAt = time;
+    return {
+      result: {
+        threadId: thread.id, messageId: id, recipientCount: Math.max(thread.participants.length - 1, 0),
+        broadcast: thread.isBroadcast, subject: thread.subject,
+      },
+    };
+  }
+
+  if (input.broadcastScope) {
+    const scope = input.broadcastScope;
+    const role = scope.startsWith("role:") ? scope.slice(5) : null;
+    const targets = USERS.filter((u) => (role ? u.roles.includes(role as Role) : true));
+    if (!targets.length) return { error: MESSAGE_ERROR_COPY.NO_RECIPIENTS };
+    const label = demoScopeLabel(scope);
+    const thread: DemoThread = {
+      id: `demo-thread-${++demoSeq}-${Date.now()}`,
+      subject, isBroadcast: true, broadcastScope: scope,
+      participants: [...targets.map(demoRecipient), DEMO_ME],
+      messages: [], lastReadAt: null, updatedAt: time,
+    };
+    thread.messages.push({
+      id, from: DEMO_ME.name, fromRole: "You", to: label, subject, preview: body.slice(0, 80),
+      body, time, read: true, priority: input.priority, category: input.category, sent: true,
+    });
+    store.push(thread);
+    return {
+      result: {
+        threadId: thread.id, messageId: id, recipientCount: targets.length,
+        broadcast: true, subject,
+      },
+    };
+  }
+
+  const ids = Array.from(new Set(input.recipientIds ?? []));
+  if (!ids.length) return { error: MESSAGE_ERROR_COPY.NO_RECIPIENTS };
+  const targets = ids
+    .map((rid) => USERS.find((u) => u.id === rid))
+    .filter((u): u is (typeof USERS)[number] => !!u);
+  if (targets.length !== ids.length) {
+    return { error: MESSAGE_ERROR_COPY.RECIPIENT_UNAVAILABLE };
+  }
+  const participants = [...targets.map(demoRecipient), DEMO_ME];
+  const key = participants.map((p) => p.id).sort().join("|");
+  let thread = store.find(
+    (t) => !t.isBroadcast && t.participants.map((p) => p.id).sort().join("|") === key
+  );
+  if (!thread) {
+    thread = {
+      id: `demo-thread-${++demoSeq}-${Date.now()}`,
+      subject, isBroadcast: false, broadcastScope: null,
+      participants, messages: [], lastReadAt: null, updatedAt: time,
+    };
+    store.push(thread);
+  }
+  thread.messages.push({
+    id, from: DEMO_ME.name, fromRole: "You",
+    to: targets.map((u) => u.name).join(", "), subject: thread.subject,
+    preview: body.slice(0, 80), body, time, read: true,
+    priority: input.priority, category: input.category, sent: true,
   });
-  return error?.message ?? "";
+  thread.updatedAt = time;
+  return {
+    result: {
+      threadId: thread.id, messageId: id, recipientCount: targets.length,
+      broadcast: false, subject: thread.subject,
+    },
+  };
+}
+
+function mapRecipient(row: {
+  id?: string; name?: string | null; email?: string | null; roles?: string[] | null;
+}): MessageRecipient {
+  return {
+    id: row.id ?? "",
+    name: row.name ?? "Staff member",
+    email: row.email ?? "",
+    roles: Array.isArray(row.roles) ? row.roles : [],
+  };
+}
+
+function mapThreadMessage(
+  row: {
+    id?: string; subject?: string | null; body?: string | null; recipient?: string | null;
+    from_role?: string | null; sender_id?: string | null; sender_name?: string | null;
+    created_at?: string | null; priority?: string | null; category?: string | null;
+    read?: boolean | null;
+  },
+  myId: string
+): Message {
+  const sent = !!row.sender_id && row.sender_id === myId;
+  return {
+    id: row.id ?? "",
+    from: row.sender_name ?? row.from_role ?? "System",
+    fromRole: row.from_role ?? "System",
+    to: row.recipient ?? undefined,
+    subject: row.subject ?? "",
+    preview: (row.body ?? "").slice(0, 80),
+    body: row.body ?? "",
+    time: row.created_at ?? "",
+    read: sent ? true : (row.read ?? false),
+    priority: (row.priority ?? "Normal") as Message["priority"],
+    category: (row.category ?? "Staff") as Message["category"],
+    sent,
+  };
+}
+
+function mapThreadSummary(
+  row: {
+    id?: string; subject?: string | null; is_broadcast?: boolean; broadcast_scope?: string | null;
+    participant_count?: number; participants?: unknown[]; unread_count?: number;
+    sent_count?: number; received_count?: number; has_urgent?: boolean;
+    last_message?: Parameters<typeof mapThreadMessage>[0] | null; updated_at?: string | null;
+  },
+  myId: string
+): MessageThreadSummary {
+  const lastMessage = row.last_message ? mapThreadMessage(row.last_message, myId) : null;
+  return {
+    id: row.id ?? "",
+    subject: row.subject ?? lastMessage?.subject ?? "Conversation",
+    isBroadcast: !!row.is_broadcast,
+    broadcastScope: row.broadcast_scope ?? null,
+    participantCount: row.participant_count ?? 0,
+    participants: (row.participants ?? []).map((p) => mapRecipient(p as Parameters<typeof mapRecipient>[0])),
+    unreadCount: row.unread_count ?? 0,
+    sentCount: row.sent_count ?? 0,
+    receivedCount: row.received_count ?? 0,
+    hasUrgent: !!row.has_urgent,
+    lastMessage,
+    updatedAt: row.updated_at ?? lastMessage?.time ?? "",
+  };
+}
+
+async function currentProfileId(): Promise<string> {
+  const { data } = await supabase.auth.getUser();
+  return data.user?.id ?? "";
+}
+
+export async function loadMessageThreads(): Promise<MessageThreadSummary[]> {
+  if (demoFallback("loadMessageThreads")) {
+    return demoThreads()
+      .map(demoSummary)
+      .sort((a, b) => demoTime(b.updatedAt) - demoTime(a.updatedAt));
+  }
+  const myId = await currentProfileId();
+  if (!myId) throw new Error("Not signed in.");
+  const { data, error } = await supabase.rpc("list_message_threads", { p_limit: 50 });
+  if (error) throw new Error(readableRpcError(error, "Failed to load message threads"));
+  const rows = Array.isArray(data) ? data : [];
+  return rows.map((row) => mapThreadSummary(row as Parameters<typeof mapThreadSummary>[0], myId));
+}
+
+export async function loadMessageThread(threadId: string): Promise<MessageThreadDetail> {
+  if (demoFallback("loadMessageThread")) {
+    const thread = demoThreads().find((t) => t.id === threadId);
+    if (!thread) throw new Error(MESSAGE_ERROR_COPY.THREAD_NOT_FOUND);
+    return {
+      id: thread.id,
+      subject: thread.subject,
+      isBroadcast: thread.isBroadcast,
+      broadcastScope: thread.broadcastScope,
+      participantCount: thread.participants.length,
+      participants: thread.participants,
+      messages: [...thread.messages].sort((a, b) => demoTime(a.time) - demoTime(b.time)),
+    };
+  }
+  const myId = await currentProfileId();
+  if (!myId) throw new Error("Not signed in.");
+  const { data, error } = await supabase.rpc("list_thread_messages", {
+    p_thread: threadId,
+    p_limit: 200,
+  });
+  if (error) throw new Error(readableRpcError(error, "Failed to load conversation"));
+  if (!data) throw new Error(MESSAGE_ERROR_COPY.THREAD_NOT_FOUND);
+  const row = data as Parameters<typeof mapThreadSummary>[0] & { messages?: unknown[] };
+  return {
+    id: row.id ?? threadId,
+    subject: row.subject ?? "Conversation",
+    isBroadcast: !!row.is_broadcast,
+    broadcastScope: row.broadcast_scope ?? null,
+    participantCount: row.participant_count ?? 0,
+    participants: (row.participants ?? []).map((p) =>
+      mapRecipient(p as Parameters<typeof mapRecipient>[0])
+    ),
+    messages: (row.messages ?? []).map((m) =>
+      mapThreadMessage(m as Parameters<typeof mapThreadMessage>[0], myId)
+    ),
+  };
+}
+
+export async function markMessageThreadRead(threadId: string): Promise<void> {
+  if (demoFallback("markMessageThreadRead")) {
+    const thread = demoThreads().find((t) => t.id === threadId);
+    if (thread) {
+      thread.lastReadAt = new Date().toISOString();
+      thread.messages = thread.messages.map((m) => (m.sent ? m : { ...m, read: true }));
+    }
+    return;
+  }
+  const { error } = await supabase.rpc("mark_message_thread_read", { p_thread: threadId });
+  if (error) throw new Error(readableRpcError(error, "Failed to mark conversation read"));
+}
+
+export async function searchMessageRecipients(query: string): Promise<MessageRecipient[]> {
+  if (demoFallback("searchMessageRecipients")) return demoSearchRecipients(query);
+  const q = query.trim();
+  if (!q) return [];
+  const { data, error } = await supabase.rpc("search_message_recipients", {
+    p_query: q,
+    p_limit: 8,
+  });
+  if (error) throw new Error(readableRpcError(error, "Recipient search failed"));
+  return Array.isArray(data)
+    ? data.map((row) => mapRecipient(row as Parameters<typeof mapRecipient>[0]))
+    : [];
+}
+
+export async function loadMessageBroadcastScopes(): Promise<MessageBroadcastScopeOption[]> {
+  if (demoFallback("loadMessageBroadcastScopes")) return demoBroadcastScopes();
+  const { data, error } = await supabase.rpc("list_message_broadcast_scopes");
+  if (error) throw new Error(readableRpcError(error, "Failed to load broadcast audiences"));
+  if (!Array.isArray(data)) return [];
+  return data.map((row) => {
+    const r = row as { scope?: string; label?: string; role_key?: string | null; member_count?: number };
+    return {
+      scope: r.scope ?? "",
+      label: r.label ?? "",
+      roleKey: r.role_key ?? null,
+      memberCount: r.member_count ?? 0,
+    };
+  });
+}
+
+export async function sendThreadMessage(
+  input: SendMessageInput
+): Promise<{ result?: SendMessageResult; error?: string }> {
+  if (demoFallback("sendThreadMessage")) return demoSendThreadMessage(input);
+  const { data, error } = await supabase.rpc("send_message", {
+    p_subject: input.subject,
+    p_body: input.body,
+    p_priority: input.priority,
+    p_category: input.category,
+    p_recipient_ids: input.recipientIds ?? [],
+    p_broadcast_scope: input.broadcastScope ?? null,
+    p_thread_id: input.threadId ?? null,
+  });
+  if (error) return { error: readableRpcError(error, "Send failed") };
+  const row = (data ?? {}) as {
+    thread_id?: string; message_id?: string; recipient_count?: number;
+    broadcast?: boolean; subject?: string;
+  };
+  return {
+    result: {
+      threadId: row.thread_id ?? "",
+      messageId: row.message_id ?? "",
+      recipientCount: row.recipient_count ?? 0,
+      broadcast: !!row.broadcast,
+      subject: row.subject ?? input.subject,
+    },
+  };
 }
 
 export async function loadAlerts(): Promise<Alert[]> {

@@ -4,6 +4,78 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-12-20 - Threaded secure messaging with recipient search and broadcasts
+
+Secure Messages became a conversation model without changing the screen's
+markup, layout or styling. The production send failure
+(`new row violates row-level security policy for table "messages"`) had two
+causes: `messages_write` demanded `role_allows('messages','insert')`, and the
+`admin` role had no `messages.insert` row in `role_permissions`; the policy also
+accepted only a single `recipient` string, so there was no way to address a
+group. Both are fixed in SQL, not by weakening the check.
+
+- `supabase/migrations/20261220120000_group_messaging.sql` (forward-only, authored
+  **but not applied** to `zdtaludwhxnjutosrnvi`): adds `message_threads`
+  (subject, broadcast flag/scope, creator) and `thread_participants`
+  (per-user read watermark), adds `messages.thread_id` plus
+  `insert_seq bigint generated always as identity` (deterministic order for
+  messages written in one transaction), backfills every legacy message into its
+  own thread, then makes `thread_id` `not null`. `messages_write` is **dropped**:
+  direct inserts are closed, so every write goes through `send_message()`.
+  Participant-only RLS on `message_threads`/`messages`; `thread_participants`
+  is own-row only to avoid policy recursion, and insert/update/delete/truncate
+  are revoked from `anon`/`authenticated`. The admin `messages.insert` grant is
+  added, which is the actual fix for the reported failure.
+- RPCs: `search_message_recipients(query, limit)` (case-insensitive partial match
+  on name, email/local-part and active role keys; excludes the caller, disabled
+  and unverified members; ranked, capped 5–10), `list_message_broadcast_scopes()`
+  (`all` plus one `role:<role_key>` per staffed role, with live member counts),
+  `send_message(...)` (direct, group, broadcast and reply in one entry point),
+  `list_message_threads()`, `list_thread_messages(thread)` and
+  `mark_message_thread_read(thread)`. Recipients are validated against
+  `message_eligible_members()`, so an unknown, disabled or non-member id fails
+  with `RECIPIENT_UNAVAILABLE` instead of creating a thread nobody can read.
+  Replies require `threadId` and reject recipients/scope (`THREAD_APPEND_ONLY`).
+  A direct/group send reuses an existing non-broadcast thread with exactly the
+  same participant set, so a conversation stays one conversation.
+- `src/data/api.ts` now wraps those RPCs (`searchMessageRecipients`,
+  `loadMessageBroadcastScopes`, `loadMessageThreads`, `loadMessageThread`,
+  `sendThreadMessage`, `markMessageThreadRead`) and maps SQL errors to readable
+  copy. The old direct-insert `sendMessage()` and `loadMessages()` client paths
+  are gone. Demo mode keeps the same contract in memory: threads seeded from
+  `mockData.messages`, search over the demo `USERS` directory, broadcast scope
+  counts, read watermarks and send results.
+- `src/pages/Messages.tsx` keeps the existing markup/classes and adds behaviour:
+  thread list with unread counts and last-message timestamps, polling + refresh
+  on window focus, a reading popup that marks the thread read, reply-in-thread
+  from the popup, and a compose flow with debounced recipient autocomplete
+  (stale-response guarded), removable chips, and a broadcast selector populated
+  from the server. Edge cases covered: empty search results, deactivated
+  accounts, duplicate selection, large broadcast lists (count shown, no chip
+  explosion) and send failures.
+- `src/components/ui/Modal.tsx`: the focus-on-open effect re-ran on every parent
+  render because `onClose`/`requestClose` changed identity, so typing in the
+  compose input lost focus after any state update. `onClose` is now held in a
+  ref and `requestClose` is stable (`useCallback([])`), so the effect depends
+  only on `[open, requestClose]`.
+
+Verification: `npm run test` (115 tests, 20 files), `npx tsc --noEmit -p .`,
+targeted ESLint on the changed TS files, `npm run build` and `npm run build:demo`.
+Browser checks of both built artifacts: production renders `StartupBlocked` and
+no clinical screen; the demo artifact passed 27 assertions covering thread list,
+reading popup, unread clearing, reply continuity, autocomplete by role, chips,
+group send, broadcast scope/count/label, empty autocomplete and empty folder
+state. `supabase/tests/group_messaging.sql` (rolled-back harness) was executed
+against the production project inside `begin; … rollback;` with no errors, and a
+read-only probe afterwards confirmed the new tables/columns/RPCs and the admin
+grant were absent — the rollback held. **The migration is not applied yet**;
+`0011` is still intentionally unapplied, so it must go in with
+`supabase db query --remote --file` + `migration repair`, never `db push`.
+Until it is applied, production keeps the old single-recipient policy (and the
+admin send failure), and the thread-aware client has no server counterpart there.
+
+---
+
 ## 2026-12-19 - Count clinical visit vitals as client readings
 
 Fixed the Clients screen continuing to show `0 readings` for clients whose

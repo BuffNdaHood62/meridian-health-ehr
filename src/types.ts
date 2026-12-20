@@ -128,6 +128,71 @@ export interface Message {
   to?: string;
 }
 
+/** A workspace member the caller may address in a secure message. */
+export interface MessageRecipient {
+  id: string;
+  name: string;
+  email: string;
+  roles: string[];
+}
+
+/** One broadcast audience offered by the server (all members or one role). */
+export interface MessageBroadcastScopeOption {
+  scope: string;
+  label: string;
+  roleKey: string | null;
+  memberCount: number;
+}
+
+/** Conversation row in the Messages list. */
+export interface MessageThreadSummary {
+  id: string;
+  subject: string;
+  isBroadcast: boolean;
+  broadcastScope: string | null;
+  participantCount: number;
+  /** Capped participant preview; use participantCount for the real total. */
+  participants: MessageRecipient[];
+  unreadCount: number;
+  sentCount: number;
+  receivedCount: number;
+  hasUrgent: boolean;
+  lastMessage: Message | null;
+  updatedAt: string;
+}
+
+/** Full conversation opened from the list. */
+export interface MessageThreadDetail {
+  id: string;
+  subject: string;
+  isBroadcast: boolean;
+  broadcastScope: string | null;
+  participantCount: number;
+  participants: MessageRecipient[];
+  messages: Message[];
+}
+
+export interface SendMessageInput {
+  subject: string;
+  body: string;
+  priority: Message["priority"];
+  category: Message["category"];
+  /** Direct/group recipients. Ignored when threadId or broadcastScope is set. */
+  recipientIds?: string[];
+  /** "all" or "role:<role_key>". Ignored when threadId is set. */
+  broadcastScope?: string | null;
+  /** Append to an existing conversation (reply). */
+  threadId?: string | null;
+}
+
+export interface SendMessageResult {
+  threadId: string;
+  messageId: string;
+  recipientCount: number;
+  broadcast: boolean;
+  subject: string;
+}
+
 export interface Alert {
   id: string;
   patientName: string;

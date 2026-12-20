@@ -52,12 +52,13 @@ notification) on the NDPA track.
 | R-27 | Signup confirmation emails fail because the live Dashboard template includes a missing `header.html` partial | Supabase Auth → Email Templates → Confirm signup; Auth logs show `no such template "header.html"`; the repository comment contained the same directive | Replace the whole Dashboard body with the now paste-safe repository template; client maps the known failure to retry/support copy | **Open (Dashboard action)** — repository comment removed and error handling fixed; live template not changed from this environment |
 | R-28 | Beneficiary record access depends on explicit admin grants and per-folder passwords; a lost admin path or folder password can lock out a care team | `record_entitlements`, `set_record_folder_password`, `record_folder_sessions` | Admin-only grants and password recovery, append-only access logs, server-side unlock sessions, and no role-based implicit access | **Mitigated (2026-11-29)** — feature and SQL harness are live; the 2026-11-30 beneficiary rename is applied and its rolled-back SQL harness passed; establish an admin onboarding and folder-password recovery procedure before real PHI |
 | R-29 | The beneficiary RPC rename is a breaking client/server contract: an older deployed bundle calls RPCs that the migrated database has removed | `20261130081832_generalize_beneficiary_records.sql`, `src/data/beneficiaryRecords.ts` | Commit and deploy the refactored client with its production Supabase environment, then verify the records module; do not roll back only one side | **Closed (2026-11-30)** — frontend committed and pushed to `master`; deployed bundle verified serving the new RPC names. The unified `/clients` clinical-visits migration was applied on 2026-12-07 and its rolled-back harness passed |
+| R-30 | Threaded messaging is a breaking client/server contract in the other direction: the thread-aware client calls RPCs that do not exist on the live project, and production still carries the old `messages_write` policy that rejects admin sends | `supabase/migrations/20261220120000_group_messaging.sql` (authored, **not applied**), `src/data/api.ts`, `src/pages/Messages.tsx` | Apply the forward migration with `supabase db query --remote --file` + `migration repair` (never `db push` while `0011` is unapplied), then verify `send_message`/thread reads as a real staff account and the admin send path. Do not deploy the new client before the RPCs exist | **Open (2026-12-20)** — rolled-back SQL harness passed and the post-rollback probe confirmed nothing leaked into production; awaiting explicit approval to apply |
 
 ## What the app still must not do
 
 The identity and access defects (R-05, R-17, R-18, R-19, R-20) are now enforced
 and verified by the live database. They are not the remaining blockers. Until
-**R-04, R-06, R-08, R-13, R-14, R-15, R-21, R-22, R-24, R-25, R-26, R-27, R-28 and R-29** are closed this build must
+**R-04, R-06, R-08, R-13, R-14, R-15, R-21, R-22, R-24, R-25, R-26, R-27, R-28, R-29 and R-30** are closed this build must
 not hold real patient records: clinical records still live in browser storage, the
 WWW-number and record-migration paths are unwired, the CDS ruleset is
 unvalidated, anyone can still sign up and be attached to the clinic, no TOTP
@@ -363,3 +364,36 @@ bug — so the invitation flow must create slots deliberately).
 `supabase/functions/invite/index.ts` is **authored but not deployed and not
 type-checked** — there is no Deno runtime here. R-22 stays Mitigated, not closed, until
 `0011` is applied, the function is deployed, and public sign-up is switched off.
+
+## Group messaging threads authored and dry-run verified (2026-12-20)
+
+`20261220120000_group_messaging.sql` was executed against
+`zdtaludwhxnjutosrnvi` inside `begin; … rollback;` together with
+`supabase/tests/group_messaging.sql`. Every assertion passed; a read-only probe
+after the run confirmed `message_threads`/`thread_participants`,
+`messages.thread_id`/`insert_seq`, the messaging RPCs and the admin
+`messages.insert` grant were all absent from production, so the rollback held.
+
+| Probe | Result |
+| --- | --- |
+| search: partial, case-insensitive name/email | matching members only, caller excluded |
+| search: disabled or unverified member | not returned |
+| search: no match | empty set, no error |
+| broadcast scopes | `all` + one `role:<key>` per staffed role, live counts |
+| direct send | one thread, participants only |
+| repeat direct send, same pair | same thread id (continuity) |
+| group send | one thread, all recipients see it |
+| `role:<key>` broadcast | only that role's active members are participants |
+| unknown/disabled recipient | `RECIPIENT_UNAVAILABLE` |
+| no recipients and no scope | `NO_RECIPIENTS` |
+| unknown broadcast scope | `INVALID_BROADCAST_SCOPE` |
+| reply with recipients/scope | `THREAD_APPEND_ONLY` |
+| direct `insert into messages` as `authenticated` | denied by RLS (policy dropped) |
+| non-participant read / list / mark-read / reply | `FORBIDDEN` |
+| lab broadcast visibility | lab member sees it, non-lab does not |
+| same-transaction ordering | `created_at`, then `insert_seq` |
+| admin `send_message` | succeeds (the reported failure is gone) |
+
+R-30 tracks the remaining step: the migration is authored and dry-run verified
+but **not applied**, so the live project still has the old single-recipient
+policy and no thread RPCs.
