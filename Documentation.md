@@ -58,6 +58,14 @@ group. Both are fixed in SQL, not by weakening the check.
   compose input lost focus after any state update. `onClose` is now held in a
   ref and `requestClose` is stable (`useCallback([])`), so the effect depends
   only on `[open, requestClose]`.
+- `src/index.css`: the recipient suggestion dropdown painted behind the fields
+  below it. `.compose-stagger > *` used `animation: compose-rise … both`, which
+  keeps `transform: translateY(0)` applied after the animation ends; every
+  direct child (each compose field) therefore became its own stacking context
+  at the same level, and the later fields painted over the first field's
+  `z-20` dropdown. Fill-mode is now `backwards`, so the transform is released
+  after the entrance animation and the dropdown's `z-20` competes at the panel
+  level again.
 
 Verification: `npm run test` (115 tests, 20 files), `npx tsc --noEmit -p .`,
 targeted ESLint on the changed TS files, `npm run build` and `npm run build:demo`.

@@ -131,8 +131,12 @@ body {
   }
 }
 
+/* fill-mode must be `backwards`, not `both`: `both` keeps the `to` transform
+   applied after the animation ends, and a lingering transform makes every
+   direct child a stacking context (the recipient dropdown inside child 1 then
+   paints under later siblings, whose own transforms sit at the same level). */
 .compose-stagger > * {
-  animation: compose-rise 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: compose-rise 280ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .compose-stagger > *:nth-child(2) {
