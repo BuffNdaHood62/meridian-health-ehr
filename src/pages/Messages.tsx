@@ -40,7 +40,7 @@ const ROLE_PLURALS: Record<string, string> = {
 };
 
 const inputCls =
-  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-slate-500 focus:border-brand-400 focus:bg-white focus:ring-2 focus:ring-brand-100";
+  "w-full rounded-xl border border-field bg-white px-3 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition-[border-color,box-shadow,background-color] duration-200 placeholder:text-muted focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-500";
 
 type Draft = {
   mode: "people" | "broadcast";
@@ -408,7 +408,7 @@ export default function Messages() {
   return (
     <div data-testid="messages-page">
       {error && <ErrorNote message={error} testId="messages-error" />}
-      {loading && <p className="mb-4 text-sm text-slate-500">Loading messages…</p>}
+      {loading && <p className="mb-4 text-sm text-muted">Loading messages…</p>}
       <PageHeader
         title="Secure Messages"
         subtitle="Care-team conversations, visible only to their participants."
@@ -440,7 +440,7 @@ export default function Messages() {
               </span>
               {f.count > 0 && (
                 <span className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[10px] font-bold",
+                  "rounded-full px-1.5 py-0.5 text-xs font-semibold",
                   folder === f.label ? "bg-brand-200 text-brand-800" : "bg-slate-200 text-slate-600"
                 )}>
                   {f.count}
@@ -454,7 +454,7 @@ export default function Messages() {
         <Card className="overflow-hidden">
           <div className="border-b border-slate-100 p-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -489,15 +489,15 @@ export default function Messages() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <p className={cn("truncate text-sm", unread ? "font-bold text-slate-900" : "font-medium text-slate-700")}>
+                      <p className={cn("line-clamp-1 text-sm", unread ? "font-semibold text-slate-900" : "font-medium text-slate-700")}>
                         {m.sent ? `To: ${recipientLabel}` : m.from}
                       </p>
-                      <span className="shrink-0 text-[11px] text-slate-500">{formatDateTime(m.time)}</span>
+                      <span className="shrink-0 text-[11px] text-muted">{formatDateTime(m.time)}</span>
                     </div>
-                    <p className={cn("truncate text-xs", unread ? "font-semibold text-slate-700" : "text-slate-500")}>{t.subject}</p>
-                    <p className="truncate text-xs text-slate-500">{m.preview}</p>
+                    <p className={cn("line-clamp-1 text-xs", unread ? "font-semibold text-slate-700" : "text-muted")}>{t.subject}</p>
+                    <p className="line-clamp-1 text-xs text-muted">{m.preview}</p>
                     <div className="mt-1.5 flex items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500">
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-muted">
                         <CatIcon className="h-3 w-3" />
                         {t.isBroadcast
                           ? `Broadcast · ${m.category}`
@@ -507,7 +507,7 @@ export default function Messages() {
                       </span>
                       {m.priority !== "Normal" && <Badge tone={priorityTone[m.priority]}>{m.priority}</Badge>}
                       {t.unreadCount > 1 && (
-                        <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-[10px] font-bold text-brand-700">
+                        <span className="rounded-full bg-brand-100 px-1.5 py-0.5 text-xs font-semibold text-brand-700">
                           {t.unreadCount}
                         </span>
                       )}
@@ -519,15 +519,15 @@ export default function Messages() {
             {list.length === 0 && (
               <div className="flex flex-col items-center px-4 py-12 text-center">
                 <Mail className="mb-2 h-8 w-8 text-slate-300" />
-                <p className="text-sm text-slate-500">No messages in this folder</p>
+                <p className="text-sm text-muted">No messages in this folder</p>
               </div>
             )}
           </div>
         </Card>
       </div>
 
-      <p className="mt-4 text-center text-xs text-slate-500">
-        <span className="font-semibold text-slate-500">{totalUnread} unread</span> · Sent inside your care-team workspace — do not paste client details into external email
+      <p className="mt-4 text-center text-xs text-muted">
+        <span className="font-semibold text-muted">{totalUnread} unread</span> · Sent inside your care-team workspace. Do not paste client details into external email.
       </p>
 
       {/* ---- Reading popup: conversation history in chronological order ---- */}
@@ -539,7 +539,7 @@ export default function Messages() {
         size="lg"
       >
         {viewingLoading && !viewingThread && (
-          <p className="px-5 py-6 text-sm text-slate-500">Loading conversation…</p>
+          <p className="px-5 py-6 text-sm text-muted">Loading conversation…</p>
         )}
         {viewingError && (
           <p role="alert" data-testid="thread-error" className="px-5 py-4 text-xs font-medium text-rose-600">
@@ -556,7 +556,7 @@ export default function Messages() {
               />
               <div className="flex-1">
                 <p className="text-sm font-semibold text-slate-900">{readingLabel}</p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted">
                   {viewingThread.participantCount} participant{viewingThread.participantCount === 1 ? "" : "s"}
                   {viewingThread.isBroadcast ? " · Broadcast" : " · Conversation"}
                   {viewingLast ? ` · ${formatDateTime(viewingLast.time)}` : ""}
@@ -573,9 +573,9 @@ export default function Messages() {
                     <p className="text-sm font-semibold text-slate-900">
                       {m.sent ? (currentUser?.name ?? "You") : m.from}
                     </p>
-                    <span className="shrink-0 text-[11px] text-slate-500">{formatDateTime(m.time)}</span>
+                    <span className="shrink-0 text-[11px] text-muted">{formatDateTime(m.time)}</span>
                   </div>
-                  <p className="text-[11px] text-slate-500">{m.sent ? "You" : m.fromRole}</p>
+                  <p className="text-[11px] text-muted">{m.sent ? "You" : m.fromRole}</p>
                   <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{m.body}</p>
                   {m.priority !== "Normal" && (
                     <div className="mt-1.5">
@@ -605,9 +605,9 @@ export default function Messages() {
         title="New secure message"
         description={
           draft.threadId
-            ? "Reply — delivered to this conversation's participants"
+            ? "Reply: delivered to this conversation’s participants"
             : draft.mode === "broadcast"
-              ? "Broadcast — delivered to every eligible member of the chosen audience"
+              ? "Broadcast: delivered to every eligible member of the chosen audience"
               : "Delivered to named care-team members in this workspace"
         }
         size="lg"
@@ -715,16 +715,16 @@ export default function Messages() {
                     aria-invalid={!!errors.recipients}
                     autoComplete="off"
                     data-testid="compose-to"
-                    className={cn(inputCls, draft.threadId && "cursor-not-allowed bg-slate-50 text-slate-500")}
+                    className={cn(inputCls, draft.threadId && "cursor-not-allowed bg-slate-50 text-muted")}
                   />
                   {recipientFocused && !draft.threadId && draft.recipientQuery.trim() && (
                     <div
                       className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg"
                       data-testid="compose-recipient-suggestions"
                     >
-                      {searching && <p className="px-3 py-2.5 text-xs text-slate-500">Searching…</p>}
+                      {searching && <p className="px-3 py-2.5 text-xs text-muted">Searching…</p>}
                       {!searching && suggestions.length === 0 && !searchError && (
-                        <p className="px-3 py-2.5 text-xs text-slate-500">No matching care-team members</p>
+                        <p className="px-3 py-2.5 text-xs text-muted">No matching care-team members</p>
                       )}
                       {!searching && suggestions.map((r) => (
                         <button
@@ -736,8 +736,8 @@ export default function Messages() {
                           className="flex min-h-11 w-full items-center px-3 py-2.5 text-left transition-colors hover:bg-slate-50"
                         >
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-medium text-slate-800">{r.name}</span>
-                            <span className="block truncate text-xs text-slate-500">
+                            <span className="block line-clamp-1 text-sm font-medium text-slate-800">{r.name}</span>
+                            <span className="block line-clamp-1 text-xs text-muted">
                               {[r.email, formatRoles(r.roles)].filter(Boolean).join(" · ") || "Care-team member"}
                             </span>
                           </span>
@@ -838,7 +838,7 @@ export default function Messages() {
             onClick={send}
             disabled={sending}
             data-testid="compose-send"
-            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition duration-200 hover:bg-brand-700 hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition duration-200 hover:bg-brand-700 hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
           >
             <Send className="h-4 w-4" /> {sending ? "Sending…" : "Send"}
           </button>
@@ -850,7 +850,7 @@ export default function Messages() {
 
 function PenIcon() {
   return (
-    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" aria-hidden="true" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
       <path d="M12 20h9" />
       <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
     </svg>

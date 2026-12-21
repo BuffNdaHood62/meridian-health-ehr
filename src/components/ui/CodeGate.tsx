@@ -24,10 +24,10 @@ export function CodeGate({ pageKey, page, testId }: { pageKey: string; page: str
         <Card className="p-6">
           <div className="mb-3 flex items-center gap-2">
             <ShieldX className="h-5 w-5 text-rose-600" />
-            <h2 className="text-base font-bold text-slate-900">Doctor access only</h2>
+            <h2 className="text-base font-semibold text-slate-900">Doctor access only</h2>
           </div>
-          <p className="text-xs text-slate-500">
-            {page} is access-restricted and opens only with a doctor's personal code. Ask a doctor to review it with you.
+          <p className="text-xs text-muted">
+            {page} is access-restricted and opens only with a doctor’s personal code. Ask a doctor to review it with you.
           </p>
         </Card>
       </div>
@@ -49,7 +49,7 @@ export function CodeGate({ pageKey, page, testId }: { pageKey: string; page: str
     }
     const ok = await unlock(code, pageKey);
     if (!ok) {
-      setError(locked ? "Locked — try again later." : `Incorrect code. ${attemptsLeft - 1} attempt(s) left.`);
+      setError(locked ? "Locked. Try again later." : `Incorrect code. ${attemptsLeft - 1} attempt(s) left.`);
       return;
     }
     recheck();
@@ -60,9 +60,9 @@ export function CodeGate({ pageKey, page, testId }: { pageKey: string; page: str
       <Card className="p-6">
         <div className="mb-4 flex items-center gap-2">
           <LockKeyhole className="h-5 w-5 text-brand-600" />
-          <h2 className="text-base font-bold text-slate-900">Doctor code required</h2>
+          <h2 className="text-base font-semibold text-slate-900">Doctor code required</h2>
         </div>
-        <p className="mb-4 text-xs text-slate-500">
+        <p className="mb-4 text-xs text-muted">
           {hasDoctorCode()
             ? `Enter your personal doctor code to open ${page}. 5 wrong attempts lock this page for 15 minutes.`
             : "First time here: set a personal doctor code (min 8 characters). You will be asked for it next visit."}
@@ -75,14 +75,14 @@ export function CodeGate({ pageKey, page, testId }: { pageKey: string; page: str
           data-testid="doctor-code-input"
           aria-label="Doctor code"
           aria-invalid={!!error}
-          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100"
+          className="w-full rounded-xl border border-field bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-500"
         />
         {error && <p className="mt-2 text-xs font-medium text-rose-600">{error}</p>}
         <button
           onClick={submit}
           disabled={!code}
           data-testid="doctor-code-submit"
-          className="mt-3 w-full rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:bg-slate-300"
+          className="mt-3 w-full rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
         >
           {hasDoctorCode() ? `Unlock ${page}` : "Set code & continue"}
         </button>

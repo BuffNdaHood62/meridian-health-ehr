@@ -82,7 +82,7 @@ export function TrendChart({
 
   return (
     <div ref={ref} className="w-full" data-testid="trend-chart">
-      <svg width={W} height={H} className="overflow-visible">
+      <svg width={W} height={H} className="overflow-visible" aria-hidden="true">
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={color} stopOpacity="0.28" />
@@ -145,7 +145,7 @@ export function Sparkline({
     y: H - 4 - ((v - lo) / range) * (H - 8),
   }));
   return (
-    <svg width={W} height={H} className="overflow-visible">
+    <svg width={W} height={H} className="overflow-visible" aria-hidden="true">
       <path
         d={smoothPath(pts)}
         fill="none"
@@ -184,7 +184,7 @@ export function GroupedBarChart({
 
   return (
     <div ref={ref} className="w-full" data-testid="bar-chart">
-      <svg width={W} height={H}>
+      <svg width={W} height={H} aria-hidden="true">
         {[0.25, 0.5, 0.75, 1].map((g) => (
           <line
             key={g}
@@ -268,7 +268,7 @@ export function RadialGauge({
   }, [drawn]);
   return (
     <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
+      <svg width={size} height={size} className="-rotate-90" aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#eef2f6" strokeWidth={stroke} />
         <circle
           cx={size / 2}
@@ -284,8 +284,8 @@ export function RadialGauge({
         />
       </svg>
       <div className="absolute flex flex-col items-center">
-        <span className="text-sm font-bold text-slate-800">{Math.round(value)}%</span>
-        {label && <span className="text-[9px] text-slate-400">{label}</span>}
+        <span className="text-sm font-semibold text-slate-800">{Math.round(value)}%</span>
+        {label && <span className="text-[11px] text-muted">{label}</span>}
       </div>
     </div>
   );

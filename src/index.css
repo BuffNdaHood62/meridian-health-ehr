@@ -1,3 +1,8 @@
+/* Hallmark · checked: 2026-12-21 · genre: modern-minimal (inferred) · surface: absolute · posture: restrained · shape: app screen · built: the project · redesign: polish · v2.0.0 */
+/* Hallmark · dismissed 74 · The slate, emerald, amber and rose palette classes are the project's existing clinical palette; recolouring every screen is a theme change beyond polish depth. */
+/* Hallmark · dismissed 49 · Folder picker rows intentionally wrap a folder title and a helper sentence across lines; forcing nowrap would overflow the 320px dialog. */
+/* Hallmark · waive 39b · message thread rows carry subject and preview across lines · a phone screen list row cannot shrink below 52px without hiding conversation context */
+
 @import "tailwindcss";
 
 /* Only fire hover: variants on devices that truly support hover —
@@ -25,12 +30,25 @@
   --color-brand-700: #115b58;
   --color-brand-800: #134a48;
   --color-brand-900: #143d3c;
+
+  /* Semantic surfaces and ink — lifted from the old stylesheet literals */
+  --color-paper: #ffffff;
+  --color-canvas: #f1f5f9;
+  --color-ink: #0f172a;
+  --color-muted: #526071;
+  --color-field: #6b7a8f;
+  --color-scrollbar: #cbd5e1;
+  --color-scrollbar-strong: #7c8a9e;
+  --color-disabled-bg: #e2e8f0;
+  --color-disabled-ink: #475569;
 }
 
 :root {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  color-scheme: light;
+  scrollbar-color: var(--color-scrollbar) transparent;
 }
 
 html,
@@ -39,10 +57,46 @@ body,
   height: 100%;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
-  background-color: #f1f5f9;
-  color: #0f172a;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  caret-color: var(--color-brand-600);
+}
+
+strong,
+b {
+  font-weight: 600;
+}
+
+::selection {
+  background: var(--color-brand-100);
+  color: var(--color-ink);
+}
+
+/* Form fields: constant 1px edge at 3:1 or better, with one shared body face */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+select,
+textarea {
+  border-color: var(--color-field);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
 }
 
 /* Custom scrollbar */
@@ -54,13 +108,13 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--color-scrollbar);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--color-scrollbar-strong);
   background-clip: content-box;
 }
 
@@ -99,24 +153,19 @@ body {
   animation: modal-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Backdrop bokeh: blur ramps 0 -> 8px while the dim fades in, in sync with the
-   panel entrance. Browsers without backdrop-filter simply keep the dimmed
-   overlay (the bg-slate-900/40 underneath), which remains fully legible. */
+/* Backdrop: opacity only. Browsers without backdrop-filter keep the same
+   dimmed overlay, and no blur is needed to separate the dialog. */
 @keyframes modal-backdrop-enter {
   from {
     opacity: 0;
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
   }
   to {
     opacity: 1;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
   }
 }
 
 .modal-backdrop-enter {
-  animation: modal-backdrop-enter 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: modal-backdrop-enter 220ms ease-out both;
 }
 
 /* Compose fields rise in a slight cascade after the panel itself lands. */
@@ -160,11 +209,8 @@ body {
   .compose-stagger > * {
     animation-delay: 0ms;
   }
-  /* Reduced motion: snap straight to the blurred backdrop, no ramp. */
   .modal-backdrop-enter {
     animation: none;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
   }
   *,
   *::before,
@@ -209,6 +255,10 @@ body {
   justify-content: center;
 }
 
+.tappable:not(:disabled):active {
+  transform: scale(0.97);
+}
+
 /* Consistent keyboard focus visibility */
 :focus-visible {
   outline: 2px solid var(--color-brand-600);
@@ -249,7 +299,7 @@ video {
     display: none !important;
   }
   body {
-    background: #fff;
+    background: var(--color-paper);
   }
   main {
     padding: 0 !important;
@@ -260,14 +310,14 @@ video {
   }
   /* Print header with brand + timestamp */
   main::before {
-    content: "Wellness with Writingale EMR — Client Record — Printed " attr(data-print-date);
+    content: "Wellness with Writingale EMR, Client Record, Printed " attr(data-print-date);
     display: block;
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: #13726c;
-    border-bottom: 2px solid #13726c;
-    padding-bottom: 6px;
+    font-size: 12px;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--color-brand-700);
+    border-bottom: 2px solid var(--color-brand-700);
+    padding-bottom: 8px;
     margin-bottom: 16px;
   }
   /* Keep records together, avoid awkward splits */

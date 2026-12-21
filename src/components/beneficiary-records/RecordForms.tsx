@@ -18,7 +18,7 @@ import type {
 } from "../../types";
 
 const inputCls =
-  "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100";
+  "w-full rounded-xl border border-field bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-500";
 
 function numberOrNull(value: string): number | null {
   return value.trim() === "" ? null : Number(value);
@@ -110,11 +110,11 @@ export function FolderFormModal({
                 autoComplete="new-password"
                 data-testid="record-folder-create-password"
                 className={inputCls}
-                placeholder="8–72 characters"
+                placeholder="8 to 72 characters"
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-sm font-medium text-slate-700">Unlock session timeout</span>
+              <span className="mb-1 block text-sm font-medium text-slate-700">Session timeout</span>
               <select
                 value={timeout}
                 onChange={(event) => setTimeout(event.target.value)}
@@ -129,15 +129,15 @@ export function FolderFormModal({
           </>
         )}
         {canSetPassword && !initialName && (
-          <p className="text-xs text-slate-500">
-            The workspace default unlock window applies unless you choose a different timeout here.
+          <p className="text-xs text-muted">
+            The workspace default access window applies unless you choose a different timeout here.
           </p>
         )}
         <button
           type="submit"
           disabled={busy || !name.trim() || (password !== "" && password.length < 8)}
           data-testid="record-folder-save"
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
         >
           <Save className="h-4 w-4" /> {busy ? "Saving…" : "Save folder"}
         </button>
@@ -217,7 +217,7 @@ export function FolderPasswordModal({
   };
 
   return (
-    <Modal open={open && !suspended} onClose={onClose} title={`Folder password — ${folderName}`} description="Changing or removing a password signs everyone out of this folder.">
+    <Modal open={open && !suspended} onClose={onClose} title={`Folder password for ${folderName}`} description="Changing or removing a password signs everyone out of this folder.">
       <form onSubmit={submit} className="space-y-4 p-5">
         {error && <ErrorNote message={error} />}
         <label className="block">
@@ -228,7 +228,7 @@ export function FolderPasswordModal({
             autoComplete="new-password"
             data-testid="record-folder-password"
             className={inputCls}
-            placeholder="8–72 characters"
+            placeholder="8 to 72 characters"
           />
         </label>
         <label className="block">
@@ -242,7 +242,7 @@ export function FolderPasswordModal({
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-slate-700">Unlock session timeout</span>
+          <span className="mb-1 block text-sm font-medium text-slate-700">Session timeout</span>
           <select
             value={timeout}
             onChange={(event) => setTimeout(event.target.value)}
@@ -253,13 +253,13 @@ export function FolderPasswordModal({
               <option key={minutes} value={minutes}>{minutes} minutes</option>
             ))}
           </select>
-          <span className="mt-1 block text-xs text-slate-500">The folder locks again after this time or when the password changes. The countdown starts when a user unlocks it.</span>
+          <span className="mt-1 block text-xs text-muted">The folder locks again after this time or when the password changes. The countdown starts when a user enters the password.</span>
         </label>
         <button
           type="submit"
           disabled={busy || password.length < 8}
           data-testid="record-folder-password-save"
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
         >
           <KeyRound className="h-4 w-4" /> {busy ? "Saving…" : passwordProtected ? "Change password" : "Set password"}
         </button>
@@ -269,7 +269,7 @@ export function FolderPasswordModal({
             onClick={remove}
             disabled={busy}
             data-testid="record-folder-password-remove"
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 px-4 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
           >
             <Trash2 className="h-4 w-4" /> Remove password
           </button>
@@ -344,11 +344,11 @@ export function UnlockFolderModal({
           type="submit"
           disabled={busy || !password}
           data-testid="record-unlock-submit"
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
         >
           <KeyRound className="h-4 w-4" /> {busy ? "Checking…" : "Unlock folder"}
         </button>
-        <p className="text-center text-xs text-slate-500">Five incorrect attempts lock this folder for your account for 15 minutes.</p>
+        <p className="text-center text-xs text-muted">Five incorrect attempts lock this folder for your account for 15 minutes.</p>
       </form>
     </Modal>
   );
@@ -423,7 +423,7 @@ export function BeneficiaryFormModal({
           type="submit"
           disabled={busy || !fullName.trim()}
           data-testid="record-beneficiary-save"
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
         >
           <UserPlus className="h-4 w-4" /> {busy ? "Saving…" : "Save client"}
         </button>
@@ -523,12 +523,12 @@ export function MeasurementFormModal({
         </label>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {([
-            ["Temperature (°C)", temperature, setTemperature, "record-temperature", "25–45", "0.1"],
-            ["Weight (kg)", weight, setWeight, "record-weight", "0.3–300", "0.01"],
-            ["SpO₂ (%)", spo2, setSpo2, "record-spo2", "50–100", "1"],
-            ["Heart rate (bpm)", heartRate, setHeartRate, "record-heart-rate", "20–250", "1"],
-            ["BP systolic (mmHg)", bpSystolic, setBpSystolic, "record-bp-systolic", "40–260", "1"],
-            ["BP diastolic (mmHg)", bpDiastolic, setBpDiastolic, "record-bp-diastolic", "20–200", "1"],
+            ["Temperature (°C)", temperature, setTemperature, "record-temperature", "25 to 45", "0.1"],
+            ["Weight (kg)", weight, setWeight, "record-weight", "0.3 to 300", "0.01"],
+            ["SpO₂ (%)", spo2, setSpo2, "record-spo2", "50 to 100", "1"],
+            ["Heart rate (bpm)", heartRate, setHeartRate, "record-heart-rate", "20 to 250", "1"],
+            ["BP systolic (mmHg)", bpSystolic, setBpSystolic, "record-bp-systolic", "40 to 260", "1"],
+            ["BP diastolic (mmHg)", bpDiastolic, setBpDiastolic, "record-bp-diastolic", "20 to 200", "1"],
           ] as const).map(([label, value, setValue, testId, placeholder, step]) => (
             <label key={testId} className="block">
               <span className="mb-1 block text-xs font-medium text-slate-600">{label}</span>
@@ -549,7 +549,7 @@ export function MeasurementFormModal({
           type="submit"
           disabled={busy || !measuredAt || !consentReady}
           data-testid="record-measurement-save"
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
         >
           <Save className="h-4 w-4" /> {busy ? "Saving…" : "Save measurement"}
         </button>
@@ -697,7 +697,7 @@ export function VisitFormModal({
           type="submit"
           disabled={busy || !valid}
           data-testid="record-visit-save"
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
         >
           <Save className="h-4 w-4" /> {busy ? "Saving…" : "Save visit"}
         </button>
@@ -766,7 +766,7 @@ export function ConfirmDeleteModal({
           type="submit"
           disabled={busy || value !== confirmText}
           data-testid="record-delete-submit"
-          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
         >
           <Trash2 className="h-4 w-4" /> {busy ? "Deleting…" : "Delete permanently"}
         </button>
@@ -825,16 +825,16 @@ export function AccessManagerModal({
       <div className="space-y-4 p-5">
         {error && <ErrorNote message={error} />}
         {loading ? (
-          <p className="py-8 text-center text-sm text-slate-500">Loading organisation members…</p>
+          <p className="py-8 text-center text-sm text-muted">Loading organisation members…</p>
         ) : users.length === 0 ? (
-          <p className="py-8 text-center text-sm text-slate-500">No active organisation members found.</p>
+          <p className="py-8 text-center text-sm text-muted">No active organisation members found.</p>
         ) : (
           <div className="space-y-2">
             {users.map((user) => (
               <div key={user.userId} className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-slate-800">{user.fullName}</p>
-                  <p className="truncate text-xs text-slate-500">{user.email} · {user.appRole}</p>
+                  <p className="truncate text-xs text-muted">{user.email} · {user.appRole}</p>
                 </div>
                 <select
                   value={drafts[user.userId] ?? ""}
@@ -854,7 +854,7 @@ export function AccessManagerModal({
                   onClick={() => save(user.userId)}
                   disabled={busyId === user.userId}
                   data-testid={`record-access-save-${user.userId}`}
-                  className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                  className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
                 >
                   {busyId === user.userId ? "Saving…" : "Save"}
                 </button>

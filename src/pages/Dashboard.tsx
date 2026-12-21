@@ -32,7 +32,7 @@ export default function Dashboard() {
             Wellness with Writingale
           </span>
         }
-        subtitle={`Good ${dayPart}, ${firstName} — clinical overview for ${todayLabel}.`}
+        subtitle={`Good ${dayPart}, ${firstName}. Clinical overview for ${todayLabel}.`}
       />
       <div className="max-w-4xl">
         <IntakeWizard />

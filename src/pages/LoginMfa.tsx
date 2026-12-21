@@ -56,7 +56,7 @@ export default function LoginMfa() {
             <KeyRound className="h-5 w-5" />
           </span>
           <div>
-            <h1 className="text-base font-bold text-slate-900">Two-factor check</h1>
+            <h1 className="text-base font-semibold text-slate-900">Two-factor check</h1>
             <p className="text-xs text-brand-600">Wellness with Writingale EMR</p>
           </div>
         </div>
@@ -92,7 +92,7 @@ export default function LoginMfa() {
               onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
               placeholder="000000"
               data-testid="mfa-code"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center font-mono text-lg tracking-[0.4em] text-slate-800 outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100"
+              className="w-full rounded-xl border border-field bg-white px-3 py-2.5 text-center font-mono text-lg tracking-[0.4em] text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
@@ -109,7 +109,7 @@ export default function LoginMfa() {
             type="submit"
             disabled={busy || code.length !== 6}
             data-testid="mfa-submit"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition-colors hover:bg-brand-700 disabled:opacity-70"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
           >
             <ShieldCheck className="h-4 w-4" /> Verify
           </button>
@@ -124,7 +124,7 @@ export default function LoginMfa() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
+        <p className="mt-6 text-center text-xs text-muted">
           The backend refuses clinical access until this factor is verified.
         </p>
       </div>

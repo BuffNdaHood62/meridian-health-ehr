@@ -12,13 +12,13 @@ export function AppLayout() {
   const toggleSidebar = useCallback(() => setSidebarOpen((open) => !open), []);
 
   return (
-    <div className="min-h-screen bg-slate-100">
+    <div className={`min-h-screen bg-slate-100${DEMO_MODE ? " [--banner-height:2.75rem] sm:[--banner-height:1.75rem]" : ""}`}>
       {DEMO_MODE && (
         <div
           role="status"
-          className="sticky top-0 z-50 flex items-center justify-center gap-2 bg-amber-400 px-4 py-1.5 text-center text-xs font-semibold text-amber-950"
+          className="sticky top-0 z-50 flex min-h-7 items-center justify-center gap-2 bg-amber-400 px-4 py-1.5 text-center text-xs font-semibold text-amber-950"
         >
-          DEMO BUILD — synthetic data, no real backend or PHI. Not for clinical use.
+          Demo build: fake data only, no backend or PHI. Not for clinical use.
         </div>
       )}
       <Sidebar open={sidebarOpen} onClose={closeSidebar} />
@@ -29,7 +29,7 @@ export function AppLayout() {
             <Outlet />
           </div>
           {/* Support contact — present in every section (spec 2026-09-28) */}
-          <footer className="mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-slate-200 pt-4 text-xs text-slate-500" data-testid="support-footer">
+          <footer className="mt-10 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-t border-slate-200 pt-4 text-xs text-muted" data-testid="support-footer">
             <span>Need help?</span>
             <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-brand-600 hover:text-brand-700">{SUPPORT_EMAIL}</a>
             <a href={`tel:${SUPPORT_PHONE.replace(/\s/g, "")}`} className="font-medium text-brand-600 hover:text-brand-700">{SUPPORT_PHONE}</a>

@@ -51,9 +51,9 @@ export function StatCard({
         )}
       </div>
       <div className="mt-4">
-        <p className="text-3xl font-bold tracking-tight text-slate-900">{value}</p>
-        <p className="mt-0.5 text-sm font-medium text-slate-500">{label}</p>
-        {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
+        <p className="text-3xl font-semibold tracking-tight text-slate-900">{value}</p>
+        <p className="mt-0.5 text-sm font-medium text-muted">{label}</p>
+        {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
       </div>
     </Card>
   );

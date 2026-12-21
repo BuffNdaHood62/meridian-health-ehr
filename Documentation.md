@@ -4,6 +4,39 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-12-21 - Hallmark polish pass (tokens, contrast, states, typography)
+
+Applied the Hallmark audit's lightest depth (polish): no routes, layout,
+data logic, test hooks, consent wording, or authentication behaviour changed.
+
+- `src/index.css`: added the first-line Hallmark stamp (modern-minimal,
+  surface absolute, posture restrained, app screen, redesign polish); lifted
+  canvas, ink, muted, field-edge, scrollbar and disabled roles into `@theme`;
+  replaced the stylesheet colour literals; added 3:1 form-field edges,
+  disabled cursor, `strong` weight 600 (Inter loaded at 400/500/600),
+  `overflow-x: clip`, and a fade-only modal backdrop (no backdrop blur);
+  removed print label tracking and fixed the print padding to the 4px scale.
+- TSX polish sweep: removed tracked-caps labels, raised 9-10px functional
+  text to 11-12px, replaced `font-bold` with `font-semibold` (three weights),
+  moved muted text to `--color-muted`, strengthened focus rings, and replaced
+  disabled opacity with `--color-disabled-bg` / `--color-disabled-ink`.
+- Shell/screens: solid Topbar and BottomNav with a demo-banner offset var;
+  closed Sidebar is hidden/inert (fixes off-canvas focus and spill); Login
+  dot-grid inline style removed; Messages thread rows use `line-clamp-1`;
+  Settings inputs share `rounded-xl`; plain-sentence copy replaces em dashes
+  and "Unlock" buzzwords in UI labels; decorative SVGs are `aria-hidden`.
+- Recorded in `src/index.css` header: dismissed gate 74 (pre-existing Tailwind
+  palette; re-theming every screen is outside polish depth), gate 49
+  (wrapping folder picker rows), and waived gate 39b (Messages multi-line
+  thread rows carry subject, preview, and timestamp at 107px).
+- Verification: `npx tsc --noEmit -p .` clean; targeted ESLint 0 errors;
+  `npm run test` 115/115; static and rendered sloplint 0 FAIL, 0 WARN
+  (1 reflex waiver, 23 dismissed gate-74 nodes); `npm run build` and
+  `npm run build:demo` pass; built demo `dist/index.html` loaded and rendered
+  the dashboard with no console errors.
+
+---
+
 ## 2026-12-20 - Fix Dashboard intake search SQL alias error
 
 The Dashboard intake step showed `missing FROM-clause entry for table "b"` under

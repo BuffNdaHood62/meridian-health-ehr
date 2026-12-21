@@ -51,7 +51,7 @@ export function CardHeader({
         <div>
           <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
           {subtitle && (
-            <p className="text-xs text-slate-500">{subtitle}</p>
+            <p className="text-xs text-muted">{subtitle}</p>
           )}
         </div>
       </div>

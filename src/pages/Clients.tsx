@@ -39,7 +39,7 @@ const MONTHS = [
 ];
 
 const inputCls =
-  "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100";
+  "w-full rounded-xl border border-field bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-500";
 
 function initials(name: string): string {
   return name.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
@@ -72,7 +72,7 @@ function unlockMessage(result: { error?: string; retryAfterSeconds?: number; rem
 function LoadingState({ label = "Loading…" }: { label?: string }) {
   return (
     <div className="flex min-h-48 items-center justify-center rounded-2xl border border-slate-200 bg-white">
-      <p className="text-sm text-slate-500">{label}</p>
+      <p className="text-sm text-muted">{label}</p>
     </div>
   );
 }
@@ -82,7 +82,7 @@ function EmptyState({ icon: Icon, title, description }: { icon: typeof Folder; t
     <div className="flex min-h-52 flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/60 p-6 text-center">
       <Icon className="mb-3 h-8 w-8 text-slate-300" />
       <p className="text-sm font-semibold text-slate-700">{title}</p>
-      <p className="mt-1 max-w-sm text-xs text-slate-500">{description}</p>
+      <p className="mt-1 max-w-sm text-xs text-muted">{description}</p>
     </div>
   );
 }
@@ -90,10 +90,10 @@ function EmptyState({ icon: Icon, title, description }: { icon: typeof Folder; t
 function VitalCard({ label, value, unit, icon: Icon }: { label: string; value: string; unit: string; icon: typeof Activity }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-3">
-      <div className="flex items-center gap-2 text-xs text-slate-500">
+      <div className="flex items-center gap-2 text-xs text-muted">
         <Icon className="h-3.5 w-3.5 text-brand-600" /> {label}
       </div>
-      <p className="mt-1 text-lg font-bold text-slate-900">{value}<span className="ml-1 text-xs font-medium text-slate-400">{unit}</span></p>
+      <p className="mt-1 text-lg font-semibold text-slate-900">{value}<span className="ml-1 text-xs font-medium text-muted">{unit}</span></p>
     </div>
   );
 }
@@ -394,9 +394,9 @@ export default function Clients() {
     setSelectedFolder((current) => current && current.id === folderId ? { ...current, unlocked: false, unlockedUntil: null } : current);
     if (selectedFolder?.id === folderId && folderEditing) {
       setExpiredUnlockFolder(locked);
-      setNotice(`Unlock window expired. ${folder.name} locked again while you were editing — re-enter the folder password to continue.`);
+      setNotice(`Access window expired. ${folder.name} locked again while you were editing. Re-enter the folder password to continue.`);
     } else {
-      setNotice(`Unlock window expired. ${folder.name} is locked again.`);
+      setNotice(`Access window expired. ${folder.name} is locked again.`);
     }
     if (selectedMonth) {
       const seq = ++folderReqRef.current;
@@ -706,14 +706,14 @@ export default function Clients() {
           const [yearText, monthText] = monthKey.split("-");
           return (
             <section key={monthKey} className="mb-8">
-              <h2 className="mb-3 text-lg font-bold text-slate-900">{monthLabel(Number(yearText), Number(monthText) + 1)}</h2>
+              <h2 className="mb-3 text-lg font-semibold text-slate-900">{monthLabel(Number(yearText), Number(monthText) + 1)}</h2>
               {[...byFacility.entries()].map(([facility, byClient]) => (
                 <div key={facility} className="mb-5">
                   <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-slate-700"><FolderOpen className="h-4 w-4 text-brand-600" /> {facility}</h3>
                   <div className="grid gap-3 lg:grid-cols-2">
                     {[...byClient.entries()].map(([wwwNumber, entriesForClient]) => (
                       <Card key={wwwNumber} className="p-4">
-                        <p className="font-semibold text-slate-900">WWW {wwwNumber} — {entriesForClient[0].clientName}</p>
+                        <p className="font-semibold text-slate-900">WWW {wwwNumber}: {entriesForClient[0].clientName}</p>
                         <div className="mt-3 space-y-3">
                           {entriesForClient.map((entry) => (
                             <div key={entry.id} className="rounded-xl border border-slate-200 p-3 text-xs text-slate-600">
@@ -775,7 +775,7 @@ export default function Clients() {
             )}
             {selectedFolder && !selectedBeneficiary && access.canManage && (
               <>
-                <button onClick={importWwwVisits} disabled={importingVisits} data-testid="record-import-visits" className="min-h-11 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100 disabled:opacity-50">
+                <button onClick={importWwwVisits} disabled={importingVisits} data-testid="record-import-visits" className="min-h-11 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-100 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink">
                   <Download className="mr-2 inline h-4 w-4" /> {importingVisits ? "Importing…" : "Import WWW visits"}
                 </button>
                 <button onClick={() => { setEditingBeneficiary(null); setBeneficiaryFormOpen(true); }} data-testid="record-add-beneficiary" className="min-h-11 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700">
@@ -811,7 +811,7 @@ export default function Clients() {
 
       {isSupabaseConfigured && months.length > 0 && (
         <Card className="mb-5 p-4" testId="clients-tree">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Folder tree</p>
+          <p className="mb-3 text-xs font-semibold text-muted">Folder tree</p>
           <div className="space-y-4">
             {[...months].sort((a, b) => b.year - a.year || b.month - a.month).map((month) => {
               const monthActive = selectedMonth?.id === month.id;
@@ -829,14 +829,14 @@ export default function Clients() {
                   >
                     <CalendarDays className="h-4 w-4 shrink-0" />
                     <span className="flex-1">{monthLabel(month.year, month.month)}</span>
-                    <span className="text-xs font-normal text-slate-500">{month.folderCount} folder{month.folderCount === 1 ? "" : "s"}</span>
+                    <span className="text-xs font-normal text-muted">{month.folderCount} folder{month.folderCount === 1 ? "" : "s"}</span>
                   </button>
                   {monthActive && (
                     <div className="ml-4 mt-1 space-y-1 border-l border-slate-200 pl-3">
                       {stageLoading && folders.length === 0 ? (
-                        <p className="px-2 py-2 text-xs text-slate-500">Loading folders…</p>
+                        <p className="px-2 py-2 text-xs text-muted">Loading folders…</p>
                       ) : monthFolders.length === 0 ? (
-                        <p className="px-2 py-2 text-xs text-slate-500">No folders this month</p>
+                        <p className="px-2 py-2 text-xs text-muted">No folders this month</p>
                       ) : monthFolders.map((folder) => {
                         const folderActive = selectedFolder?.id === folder.id;
                         const locked = folder.passwordProtected && !folder.unlocked;
@@ -853,14 +853,14 @@ export default function Clients() {
                             >
                               {locked ? <FolderLock className="h-4 w-4 shrink-0 text-amber-600" /> : <FolderOpen className="h-4 w-4 shrink-0 text-brand-600" />}
                               <span className="min-w-0 flex-1 truncate">{folder.name}</span>
-                              <span className="shrink-0 text-xs font-normal text-slate-500">{locked ? "Locked" : `${folder.beneficiaryCount}`}</span>
+                              <span className="shrink-0 text-xs font-normal text-muted">{locked ? "Locked" : `${folder.beneficiaryCount}`}</span>
                             </button>
                             {folderActive && (
                               <div className="ml-4 mt-1 space-y-1 border-l border-slate-200 pl-3">
                                 {stageLoading && beneficiaries.length === 0 ? (
-                                  <p className="px-2 py-2 text-xs text-slate-500">Loading clients…</p>
+                                  <p className="px-2 py-2 text-xs text-muted">Loading clients…</p>
                                 ) : beneficiaries.length === 0 ? (
-                                  <p className="px-2 py-2 text-xs text-slate-500">No clients yet</p>
+                                  <p className="px-2 py-2 text-xs text-muted">No clients yet</p>
                                 ) : filteredBeneficiaries.map((beneficiary) => {
                                   const personActive = selectedBeneficiary?.membershipId === beneficiary.membershipId;
                                   return (
@@ -873,9 +873,9 @@ export default function Clients() {
                                         personActive ? "bg-brand-600 font-semibold text-white" : "text-slate-700 hover:bg-slate-50",
                                       )}
                                     >
-                                      <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold", personActive ? "bg-white/20 text-white" : "bg-brand-50 text-brand-700")}>{initials(beneficiary.fullName)}</span>
+                                      <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold", personActive ? "bg-white/20 text-white" : "bg-brand-50 text-brand-700")}>{initials(beneficiary.fullName)}</span>
                                       <span className="min-w-0 flex-1 truncate">{beneficiary.fullName}</span>
-                                      <span className={cn("shrink-0 text-[11px]", personActive ? "text-white/80" : "text-slate-400")}>{beneficiary.measurementCount} readings</span>
+                                      <span className={cn("shrink-0 text-[11px]", personActive ? "text-white/80" : "text-muted")}>{beneficiary.measurementCount} readings</span>
                                     </button>
                                   );
                                 })}
@@ -899,7 +899,7 @@ export default function Clients() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm font-semibold text-slate-800">Record year</p>
-                <p className="text-xs text-slate-500">Previous months remain available.</p>
+                <p className="text-xs text-muted">Previous months remain available.</p>
               </div>
               <select value={year} onChange={(event) => setYear(Number(event.target.value))} data-testid="record-year" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold sm:w-48">
                 {years.map((value) => <option key={value} value={value}>{value}</option>)}
@@ -922,8 +922,8 @@ export default function Clients() {
                   )}
                 >
                   <CalendarDays className={cn("mb-3 h-6 w-6", month ? "text-brand-600" : "text-slate-300")} />
-                  <p className="text-sm font-bold text-slate-800">{name}</p>
-                  <p className="mt-1 text-xs text-slate-500">{month ? `${month.folderCount} folder${month.folderCount === 1 ? "" : "s"}` : access.canManage ? "Create month" : "No records"}</p>
+                  <p className="text-sm font-semibold text-slate-800">{name}</p>
+                  <p className="mt-1 text-xs text-muted">{month ? `${month.folderCount} folder${month.folderCount === 1 ? "" : "s"}` : access.canManage ? "Create month" : "No records"}</p>
                 </button>
               );
             })}
@@ -947,7 +947,7 @@ export default function Clients() {
                       </span>
                       <div>
                         <p className="font-semibold text-slate-900">{folder.name}</p>
-                        <p className="text-xs text-slate-500">{folder.beneficiaryCount} beneficiary{folder.beneficiaryCount === 1 ? "" : "s"}</p>
+                        <p className="text-xs text-muted">{folder.beneficiaryCount} beneficiary{folder.beneficiaryCount === 1 ? "" : "s"}</p>
                       </div>
                     </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
@@ -968,7 +968,7 @@ export default function Clients() {
                     </button>
                     {folder.canManage && (
                       <>
-                        <button onClick={() => { setEditingFolder(folder); setFolderFormOpen(true); }} aria-label={`Rename ${folder.name}`} data-testid={`record-rename-folder-${folder.id}`} className="tappable rounded-xl border border-slate-200 p-3 text-slate-500 hover:bg-slate-50">
+                        <button onClick={() => { setEditingFolder(folder); setFolderFormOpen(true); }} aria-label={`Rename ${folder.name}`} data-testid={`record-rename-folder-${folder.id}`} className="tappable rounded-xl border border-slate-200 p-3 text-muted hover:bg-slate-50">
                           <Pencil className="h-4 w-4" />
                         </button>
                         <button onClick={() => { setDeleteFolder(folder); }} aria-label={`Delete ${folder.name}`} data-testid={`record-delete-folder-${folder.id}`} className="tappable rounded-xl border border-rose-200 p-3 text-rose-600 hover:bg-rose-50">
@@ -977,7 +977,7 @@ export default function Clients() {
                       </>
                     )}
                     {folder.canManagePassword && (
-                      <button onClick={() => setPasswordFolder(folder)} aria-label={`Set password for ${folder.name}`} data-testid={`record-password-folder-${folder.id}`} className="tappable rounded-xl border border-slate-200 p-3 text-slate-500 hover:bg-slate-50">
+                      <button onClick={() => setPasswordFolder(folder)} aria-label={`Set password for ${folder.name}`} data-testid={`record-password-folder-${folder.id}`} className="tappable rounded-xl border border-slate-200 p-3 text-muted hover:bg-slate-50">
                         <KeyRound className="h-4 w-4" />
                       </button>
                     )}
@@ -998,7 +998,7 @@ export default function Clients() {
             <LockKeyhole className="h-4 w-4 shrink-0" />
             <span>
               Temporarily unlocked for your account
-              {selectedFolder.unlockedUntil ? " — the folder re-locks automatically when the window ends." : "."}
+              {selectedFolder.unlockedUntil ? ". The folder re-locks automatically when the window ends." : "."}
             </span>
           </p>
           <UnlockCountdown
@@ -1013,7 +1013,7 @@ export default function Clients() {
         <>
           <Card className="mb-4 p-4">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search clients by name or registration number…" data-testid="record-beneficiary-search" className={cn(inputCls, "pl-10")} />
             </div>
           </Card>
@@ -1023,18 +1023,18 @@ export default function Clients() {
             <div className="grid gap-3 lg:grid-cols-2">
               {filteredBeneficiaries.map((beneficiary) => (
                 <Card key={beneficiary.membershipId} className="flex items-center gap-3 p-4">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-700">{initials(beneficiary.fullName)}</span>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-700">{initials(beneficiary.fullName)}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-slate-900">{beneficiary.fullName}</p>
-                    <p className="truncate text-xs text-slate-500">{beneficiary.registrationNumber || "No registration number"} · {beneficiary.folderName}</p>
-                    <p className="mt-1 text-[11px] text-slate-400">{beneficiary.measurementCount} reading{beneficiary.measurementCount === 1 ? "" : "s"}{beneficiary.lastMeasurementAt ? ` · last ${formatDateTime(beneficiary.lastMeasurementAt)}` : ""}</p>
+                    <p className="truncate text-xs text-muted">{beneficiary.registrationNumber || "No registration number"} · {beneficiary.folderName}</p>
+                    <p className="mt-1 text-[11px] text-muted">{beneficiary.measurementCount} reading{beneficiary.measurementCount === 1 ? "" : "s"}{beneficiary.lastMeasurementAt ? ` · last ${formatDateTime(beneficiary.lastMeasurementAt)}` : ""}</p>
                   </div>
                   <button onClick={() => openBeneficiary(beneficiary)} data-testid={`record-view-beneficiary-${beneficiary.membershipId}`} className="min-h-11 rounded-xl bg-brand-50 px-3 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-100">
                     View record <ChevronRight className="ml-1 inline h-3.5 w-3.5" />
                   </button>
                   {access.canManage && (
                     <div className="flex gap-1">
-                      <button onClick={() => { setEditingBeneficiary(beneficiary); setBeneficiaryFormOpen(true); }} aria-label={`Edit ${beneficiary.fullName}`} className="tappable rounded-lg p-2 text-slate-400 hover:bg-slate-100"><Pencil className="h-4 w-4" /></button>
+                      <button onClick={() => { setEditingBeneficiary(beneficiary); setBeneficiaryFormOpen(true); }} aria-label={`Edit ${beneficiary.fullName}`} className="tappable rounded-lg p-2 text-muted hover:bg-slate-100"><Pencil className="h-4 w-4" /></button>
                       <button onClick={() => setDeleteBeneficiary(beneficiary)} aria-label={`Remove ${beneficiary.fullName}`} className="tappable rounded-lg p-2 text-rose-500 hover:bg-rose-50"><Trash2 className="h-4 w-4" /></button>
                     </div>
                   )}
@@ -1069,17 +1069,23 @@ export default function Clients() {
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <p className="text-sm font-semibold text-slate-800">{formatDateTime(visit.visitAt)}</p>
-                          <p className="text-xs text-slate-500">{visit.facility || "No facility recorded"} · {visit.source.replace(/_/g, " ")}{visit.recordedByName ? ` · recorded by ${visit.recordedByName}` : ""}</p>
+                          <p className="text-xs text-muted">{visit.facility || "No facility recorded"}, {visit.source.replace(/_/g, " ")}{visit.recordedByName ? `, recorded by ${visit.recordedByName}` : ""}</p>
                         </div>
                         <Badge tone="slate">{visit.sourceId ? `WWW ${String(visit.payload.wwwNumber ?? visit.sourceId)}` : "Manual"}</Badge>
                       </div>
                       {visit.diagnosis && <p className="mt-2 text-sm font-medium text-slate-800">{visit.diagnosis}</p>}
                       {visit.complaints && <p className="mt-1 text-sm text-slate-600">{visit.complaints}</p>}
-                      {visit.allergies && <p className="mt-1 text-xs text-slate-500">Allergies (subjective): {visit.allergies}</p>}
-                      <p className="mt-2 text-xs text-slate-500">
-                        Temp {visit.vitals.tempC ?? "—"} °C · SpO₂ {visit.vitals.spo2Pct ?? "—"} % · BP {visit.vitals.bpSys ?? "—"}/{visit.vitals.bpDia ?? "—"} mmHg · Pulse {visit.vitals.pulseBpm ?? "—"} bpm · Resp {visit.vitals.respRate ?? "—"} cycles/min · Weight {visit.vitals.weightKg ?? "—"} kg · Height {visit.vitals.heightCm ?? "—"} cm
+                      {visit.allergies && <p className="mt-1 text-xs text-muted">Allergies (subjective): {visit.allergies}</p>}
+                      <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+                        <span>Temp {visit.vitals.tempC ?? "—"} °C</span>
+                        <span>SpO₂ {visit.vitals.spo2Pct ?? "—"} %</span>
+                        <span>BP {visit.vitals.bpSys ?? "—"}/{visit.vitals.bpDia ?? "—"} mmHg</span>
+                        <span>Pulse {visit.vitals.pulseBpm ?? "—"} bpm</span>
+                        <span>Resp {visit.vitals.respRate ?? "—"} cycles/min</span>
+                        <span>Weight {visit.vitals.weightKg ?? "—"} kg</span>
+                        <span>Height {visit.vitals.heightCm ?? "—"} cm</span>
                       </p>
-                      {visit.consent && <p className="mt-1 text-xs text-slate-500">Consent: {visit.consent.caregiverName} ({visit.consent.relationship}) · {visit.consent.method} · taken by {visit.consent.takenBy}</p>}
+                      {visit.consent && <p className="mt-1 text-xs text-muted">Consent: {visit.consent.caregiverName} ({visit.consent.relationship}), {visit.consent.method}, taken by {visit.consent.takenBy}</p>}
                     </div>
                   ))}
                 </div>
@@ -1100,13 +1106,13 @@ export default function Clients() {
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
                             <p className="text-sm font-semibold text-slate-800">{formatDateTime(reading.readingAt)}</p>
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-muted">
                               {reading.source === "measurement" ? "Health measurement" : "Clinical visit vitals"}
                               {reading.recordedByName ? ` · recorded by ${reading.recordedByName}` : ""}
                             </p>
                           </div>
                           {access.canManage && measurement && (
-                            <button onClick={() => { setEditingMeasurement(measurement); setMeasurementFormOpen(true); }} data-testid={`record-edit-measurement-${measurement.id}`} className="tappable rounded-lg p-2 text-slate-400 hover:bg-slate-100" aria-label="Edit measurement">
+                            <button onClick={() => { setEditingMeasurement(measurement); setMeasurementFormOpen(true); }} data-testid={`record-edit-measurement-${measurement.id}`} className="tappable rounded-lg p-2 text-muted hover:bg-slate-100" aria-label="Edit measurement">
                               <Pencil className="h-4 w-4" />
                             </button>
                           )}
@@ -1211,16 +1217,16 @@ export default function Clients() {
       <Modal open={logsOpen} onClose={() => setLogsOpen(false)} title="Clients access log" description="Password, access, folder and record events for this organisation." size="xl">
         <div className="space-y-2 p-5">
           {logs.length === 0 ? (
-            <p className="py-8 text-center text-sm text-slate-500">No access events recorded.</p>
+            <p className="py-8 text-center text-sm text-muted">No access events recorded.</p>
           ) : logs.map((log) => (
             <div key={log.id} className="rounded-xl border border-slate-200 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-sm font-semibold text-slate-800">{log.action.replace(/_/g, " ")}</p>
-                <span className="text-xs text-slate-400">{formatDateTime(log.createdAt)}</span>
+                <span className="text-xs text-muted">{formatDateTime(log.createdAt)}</span>
               </div>
-              <p className="mt-1 text-xs text-slate-500">{log.userName || "System"}{log.folderName ? ` · ${log.folderName}` : ""}</p>
+              <p className="mt-1 text-xs text-muted">{log.userName || "System"}{log.folderName ? ` · ${log.folderName}` : ""}</p>
               {log.action === "unlock_success" && typeof log.detail?.duration_minutes === "number" && (
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-muted">
                   Unlocked for {String(log.detail.duration_minutes)} minute{log.detail.duration_minutes === 1 ? "" : "s"}
                   {typeof log.detail.expires_at === "string" ? ` · expires ${formatDateTime(log.detail.expires_at)}` : ""}
                 </p>

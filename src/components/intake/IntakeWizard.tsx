@@ -31,7 +31,7 @@ import type {
 import { WWW_AGE_BANDS } from "../../types";
 
 const inputCls =
-  "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100";
+  "w-full rounded-xl border border-field bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-500";
 
 const STEPS = ["Identify", "Demographics", "Clinical", "Consent", "Review"];
 
@@ -100,17 +100,17 @@ function Field({
   return (
     <div className={cn("block", className)}>
       <div className="mb-0.5 flex min-h-5 items-center justify-between gap-2">
-        <span className="block text-[11px] font-medium text-slate-500">{label}</span>
+        <span className="block text-xs font-medium text-muted">{label}</span>
         {onToggleNa && (
           <button
             type="button"
             onClick={onToggleNa}
             aria-pressed={Boolean(na)}
             className={cn(
-              "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 transition-colors",
+              "rounded-full px-2 py-0.5 text-xs font-semibold ring-1 transition-colors",
               na
                 ? "bg-slate-700 text-white ring-slate-700"
-                : "bg-white text-slate-500 ring-slate-200 hover:text-slate-700"
+                : "bg-white text-muted ring-slate-200 hover:text-slate-700"
             )}
           >
             {na ? "N/A ✓" : "N/A"}
@@ -125,7 +125,7 @@ function Field({
         placeholder={na ? "Not applicable" : placeholder}
         disabled={Boolean(na)}
         data-testid={testId}
-        className={cn(inputCls, na && "cursor-not-allowed opacity-50")}
+        className={cn(inputCls, na && "cursor-not-allowed bg-disabled-bg text-disabled-ink")}
       />
     </div>
   );
@@ -146,7 +146,7 @@ function VitalInput({
   const bad = value !== "" && (isNaN(n) || n < min || n > max);
   return (
     <label className="block">
-      <span className="mb-0.5 block text-[11px] font-medium text-slate-500">{label}</span>
+      <span className="mb-0.5 block text-xs font-medium text-muted">{label}</span>
       <input
         type="number"
         value={value}
@@ -156,9 +156,9 @@ function VitalInput({
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={bad}
         data-testid={testId}
-        className={cn(inputCls, bad && "border-rose-300 bg-rose-50 focus:border-rose-400 focus:ring-rose-100")}
+        className={cn(inputCls, bad && "border-rose-300 bg-rose-50 focus:border-rose-600 focus:ring-rose-500")}
       />
-      {bad && <span className="text-[10px] font-medium text-rose-600">Range {min}–{max}</span>}
+      {bad && <span className="text-xs font-medium text-rose-700">Range {min} to {max}</span>}
     </label>
   );
 }
@@ -166,7 +166,7 @@ function VitalInput({
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-start justify-between gap-4 border-b border-slate-100 py-2 last:border-0">
-      <span className="text-xs font-medium text-slate-500">{label}</span>
+      <span className="text-xs font-medium text-muted">{label}</span>
       <span className="text-right text-sm text-slate-800">{value || "—"}</span>
     </div>
   );
@@ -322,7 +322,7 @@ export function IntakeWizard() {
     try {
       const result = await createIntakeClient(newName, newReg || null);
       chooseClient(result.client);
-      setNotice(result.created ? "New client created." : "Existing client matched — continuing with that record.");
+      setNotice(result.created ? "New client created." : "Existing client matched. Continuing with that record.");
       setNewName("");
       setNewReg("");
     } catch (err) {
@@ -428,7 +428,7 @@ export function IntakeWizard() {
     for (const [label, value, min, max] of ranges) {
       if (value === "") continue;
       const n = Number(value);
-      if (isNaN(n) || n < min || n > max) problems.push(`${label} is outside ${min}–${max}.`);
+      if (isNaN(n) || n < min || n > max) problems.push(`${label} is outside ${min} to ${max}.`);
     }
     return problems;
   };
@@ -589,7 +589,7 @@ export function IntakeWizard() {
         subtitle="Identify, capture demographics, record the clinical review, then consent and commit"
         icon={<ClipboardList className="h-[18px] w-[18px]" />}
         action={saveState !== "idle" && step === 1 ? (
-          <span className={cn("text-xs font-semibold", saveState === "error" ? "text-rose-600" : "text-emerald-600")} data-testid="intake-save-state">
+          <span className={cn("text-xs font-semibold", saveState === "error" ? "text-rose-700" : "text-emerald-700")} data-testid="intake-save-state">
             {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved ✓" : "Save failed"}
           </span>
         ) : undefined}
@@ -604,8 +604,8 @@ export function IntakeWizard() {
                 disabled={index > step}
                 aria-current={index === step ? "step" : undefined}
                 className={cn(
-                  "w-full rounded-lg px-1 py-1.5 text-[10px] font-semibold transition-colors sm:text-xs",
-                  index === step ? "bg-brand-600 text-white" : index < step ? "bg-brand-50 text-brand-700 hover:bg-brand-100" : "bg-slate-100 text-slate-400"
+                  "min-h-8 w-full rounded-lg px-1 py-2 text-xs font-semibold transition-colors",
+                  index === step ? "bg-brand-600 text-white" : index < step ? "bg-brand-50 text-brand-700 hover:bg-brand-100" : "bg-slate-100 text-muted"
                 )}
               >
                 <span className="mr-1">{index < step ? "✓" : index + 1}</span>
@@ -629,7 +629,7 @@ export function IntakeWizard() {
               <label className="block">
                 <span className="mb-1 block text-sm font-medium text-slate-700">Find an existing client</span>
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                   <input
                     autoFocus
                     value={query}
@@ -646,9 +646,9 @@ export function IntakeWizard() {
                       className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-lg"
                       data-testid="intake-results"
                     >
-                      {searching && <p className="px-3 py-2.5 text-xs text-slate-500">Searching…</p>}
+                      {searching && <p className="px-3 py-2.5 text-xs text-muted">Searching…</p>}
                       {!searching && results.length === 0 && (
-                        <p className="px-3 py-2.5 text-xs text-slate-500">No matching client. Create one below.</p>
+                        <p className="px-3 py-2.5 text-xs text-muted">No matching client. Create one below.</p>
                       )}
                       {!searching && results.map((row) => (
                         <button
@@ -661,12 +661,12 @@ export function IntakeWizard() {
                         >
                           <span className="min-w-0">
                             <span className="block truncate text-sm font-semibold text-slate-800">{row.fullName}</span>
-                            <span className="block truncate text-xs text-slate-500">
+                            <span className="block truncate text-xs text-muted">
                               {row.registrationNumber || "No registration number"}
                               {row.demographics.dob ? ` · DOB ${row.demographics.dob}` : ""}
                             </span>
                           </span>
-                          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                          <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
                         </button>
                       ))}
                     </div>
@@ -709,7 +709,7 @@ export function IntakeWizard() {
                 <button
                   type="submit"
                   disabled={creating || !newName.trim()}
-                  className="tappable inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-300 sm:col-span-2"
+                  className="tappable inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink sm:col-span-2"
                 >
                   <UserPlus className="h-4 w-4" /> {creating ? "Creating…" : "Create and continue"}
                 </button>
@@ -722,7 +722,7 @@ export function IntakeWizard() {
           <div className="space-y-4">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
               <p className="text-sm font-semibold text-slate-800">{client.fullName}</p>
-              <p className="text-xs text-slate-500">{client.registrationNumber || "No registration number"}</p>
+              <p className="text-xs text-muted">{client.registrationNumber || "No registration number"}</p>
             </div>
             {saveError && <p className="text-xs font-medium text-rose-600">{saveError}</p>}
             {isMinor(demographics.dob) && (
@@ -733,7 +733,7 @@ export function IntakeWizard() {
             <div className="grid gap-3 sm:grid-cols-2">
               <Field testId="intake-dob" label="Date of birth" type="date" value={demographics.dob} onChange={(v) => updateDemographics({ dob: v })} onBlur={() => scheduleSave()} />
               <label className="block">
-                <span className="mb-0.5 block text-[11px] font-medium text-slate-500">Gender</span>
+                <span className="mb-0.5 block text-[11px] font-medium text-muted">Gender</span>
                 <select
                   value={demographics.gender}
                   onChange={(event) => updateDemographics({ gender: event.target.value })}
@@ -760,7 +760,7 @@ export function IntakeWizard() {
                 className="sm:col-span-2"
               />
 
-              <p className="sm:col-span-2 mt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Next of kin</p>
+              <p className="sm:col-span-2 mt-1 text-xs font-semibold text-muted">Next of kin</p>
               <Field
                 label="Name" value={demographics.nextOfKin}
                 testId="intake-nok-name"
@@ -776,7 +776,7 @@ export function IntakeWizard() {
                 na={setNa("nextOfKinPhone")} onToggleNa={() => toggleNa("nextOfKinPhone")}
               />
 
-              <p className="sm:col-span-2 mt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Parents or guardians</p>
+              <p className="sm:col-span-2 mt-1 text-xs font-semibold text-muted">Parents or guardians</p>
               <Field
                 label="Mother's name" value={demographics.motherName}
                 testId="intake-mother-name"
@@ -807,7 +807,7 @@ export function IntakeWizard() {
               />
             </div>
             {demographics.dob && (
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted">
                 Age band from date of birth: <span className="font-semibold text-slate-700">{ageBandFromDob(demographics.dob) || "—"}</span>
               </p>
             )}
@@ -843,7 +843,7 @@ export function IntakeWizard() {
             </div>
 
             <fieldset className="rounded-xl border border-slate-200 p-3">
-              <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Vital signs</legend>
+              <legend className="px-1 text-xs font-semibold text-muted">Vital signs</legend>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <VitalInput label="Temp °C" value={temp} onChange={setTemp} min={30} max={45} step="0.1" testId="intake-temp" />
                 <VitalInput label="SpO₂ %" value={spo2} onChange={setSpo2} min={50} max={100} testId="intake-spo2" />
@@ -870,7 +870,7 @@ export function IntakeWizard() {
                 <input value={diagnosis} onChange={(event) => setDiagnosis(event.target.value)} data-testid="intake-diagnosis" className={inputCls} />
               </label>
             </div>
-            <p className="text-xs text-slate-500">Symptoms/history or a diagnosis is required; vitals are optional.</p>
+            <p className="text-xs text-muted">Symptoms/history or a diagnosis is required; vitals are optional.</p>
           </div>
         )}
 
@@ -892,7 +892,7 @@ export function IntakeWizard() {
           <div className="space-y-4">
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
               <p className="flex items-center gap-2 text-sm font-semibold text-slate-800"><HeartPulse className="h-4 w-4" /> {client.fullName}</p>
-              <p className="text-xs text-slate-500">{client.registrationNumber || "No registration number"}</p>
+              <p className="text-xs text-muted">{client.registrationNumber || "No registration number"}</p>
             </div>
             <div>
               <SummaryRow label="Visit" value={`${new Date(visitAt).toLocaleString()}${facility ? ` · ${facility}` : ""}`} />
@@ -919,7 +919,7 @@ export function IntakeWizard() {
 
             <div className="rounded-xl border border-slate-200 p-3" data-testid="intake-folder-picker">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                <p className="flex items-center gap-2 text-xs font-semibold text-muted">
                   <Folder className="h-3.5 w-3.5" /> File encounter folder
                 </p>
                 {selectedFolder && (
@@ -934,16 +934,16 @@ export function IntakeWizard() {
                 )}
               </div>
               {mode === "demo" ? (
-                <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-muted">
                   Demo mode saves this encounter in this browser and does not use EMR folders.
                 </p>
               ) : (
                 <>
-                  <p className="mt-1 text-xs text-slate-500">
+                  <p className="mt-1 text-xs text-muted">
                     Select an existing EMR folder to reuse it. No new folder is created when an existing folder is selected.
                   </p>
                   <div className="relative mt-3">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                     <input
                       value={folderQuery}
                       onChange={(event) => setFolderQuery(event.target.value)}
@@ -968,16 +968,16 @@ export function IntakeWizard() {
                     >
                       <span className="min-w-0">
                         <span className="block text-sm font-semibold text-slate-800">Automatic monthly folder</span>
-                        <span className="block text-xs text-slate-500">Files into “Unified intake” for the visit month</span>
+                        <span className="block text-xs text-muted">Files into “Unified intake” for the visit month</span>
                       </span>
                       {selectedFolder === null && <Check className="h-4 w-4 shrink-0 text-brand-600" />}
                     </button>
-                    {foldersLoading && <p className="px-1 py-2 text-xs text-slate-500">Loading folders…</p>}
+                    {foldersLoading && <p className="px-1 py-2 text-xs text-muted">Loading folders…</p>}
                     {!foldersLoading && foldersError && (
                       <p className="px-1 py-2 text-xs font-medium text-rose-600">{foldersError}</p>
                     )}
                     {!foldersLoading && !foldersError && intakeFolders.length === 0 && (
-                      <p className="px-1 py-2 text-xs text-slate-500">No existing folders match this search.</p>
+                      <p className="px-1 py-2 text-xs text-muted">No existing folders match this search.</p>
                     )}
                     {intakeFolders.map((folder) => {
                       const locked = folder.passwordProtected && !folder.unlocked;
@@ -995,7 +995,7 @@ export function IntakeWizard() {
                             selected
                               ? "border-brand-300 bg-brand-50/60"
                               : "border-slate-200 bg-white hover:border-brand-200 hover:bg-brand-50/30",
-                            locked && "cursor-not-allowed opacity-60 hover:border-slate-200 hover:bg-white",
+                            locked && "cursor-not-allowed bg-disabled-bg hover:border-slate-200 hover:bg-disabled-bg",
                           )}
                         >
                           <span className="min-w-0">
@@ -1005,15 +1005,15 @@ export function IntakeWizard() {
                                 {locked ? "Locked" : folder.passwordProtected ? "Unlocked" : "Open"}
                               </Badge>
                             </span>
-                            <span className="mt-0.5 block text-xs text-slate-500">
+                            <span className="mt-0.5 block text-xs text-muted">
                               {monthLabel(folder.year, folder.month)} · {folder.beneficiaryCount} client{folder.beneficiaryCount === 1 ? "" : "s"}
                             </span>
-                            <span className="mt-0.5 block break-all font-mono text-[10px] text-slate-400">
+                            <span className="mt-0.5 block break-all text-xs text-muted">
                               ID {folder.id}
                             </span>
                             {locked && (
-                              <span className="mt-0.5 block text-[11px] text-amber-700">
-                                Unlock this folder in Clients before filing into it.
+                              <span className="mt-0.5 block text-xs text-amber-800">
+                                Open this protected folder in Clients before filing into it.
                               </span>
                             )}
                           </span>
@@ -1045,7 +1045,7 @@ export function IntakeWizard() {
               onClick={commit}
               disabled={committing}
               data-testid="intake-commit"
-              className="tappable inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+              className="tappable inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
             >
               <Check className="h-4 w-4" /> {committing ? "Saving encounter…" : "Commit intake"}
             </button>
@@ -1057,7 +1057,7 @@ export function IntakeWizard() {
             type="button"
             onClick={() => setStep((current) => Math.max(0, current - 1))}
             disabled={step === 0}
-            className="tappable inline-flex min-h-11 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+            className="tappable inline-flex min-h-11 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
           >
             <ChevronLeft className="h-4 w-4" /> Back
           </button>
@@ -1071,7 +1071,7 @@ export function IntakeWizard() {
               {step === 0 ? "Continue" : "Next"} <ChevronRight className="h-4 w-4" />
             </button>
           ) : (
-            <span className="text-xs text-slate-500">Review and commit when ready.</span>
+            <span className="text-xs text-muted">Review and commit when ready.</span>
           )}
         </div>
       </div>

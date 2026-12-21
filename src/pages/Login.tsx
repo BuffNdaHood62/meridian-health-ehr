@@ -40,25 +40,17 @@ export default function Login() {
     <div className="flex min-h-screen">
       {/* Brand / marketing panel */}
       <div className="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-gradient-to-br from-brand-700 via-brand-600 to-brand-800 p-12 text-white lg:flex">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-20"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 20% 30%, white 1px, transparent 1px), radial-gradient(circle at 70% 60%, white 1px, transparent 1px)",
-            backgroundSize: "48px 48px",
-          }}
-        />
         <div className="relative flex items-center gap-3">
           <WwwLogo className="h-11 w-11" />
           <div>
-            <p className="text-lg font-bold leading-tight">Wellness with Writingale</p>
+            <p className="text-lg font-semibold leading-tight">Wellness with Writingale</p>
             <p className="text-sm text-brand-100">Electronic Medical Records</p>
           </div>
         </div>
 
         <div className="relative space-y-8">
           <div>
-            <h1 className="text-4xl font-bold leading-tight">
+            <h1 className="text-4xl font-semibold leading-tight">
               One unified chart.<br />Better outcomes.
             </h1>
             <p className="mt-4 max-w-md text-brand-100">
@@ -73,7 +65,7 @@ export default function Login() {
               { icon: ShieldCheck, label: "Role-scoped record access" },
               { icon: Fingerprint, label: "Doctor code per screen" },
             ].map((f) => (
-              <div key={f.label} className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3 py-2.5 backdrop-blur">
+              <div key={f.label} className="flex items-center gap-2.5 rounded-xl bg-white/10 px-3 py-2.5">
                 <f.icon className="h-5 w-5 shrink-0 text-brand-100" />
                 <span className="text-sm font-medium">{f.label}</span>
               </div>
@@ -85,7 +77,7 @@ export default function Login() {
           <ShieldCheck className="h-4 w-4" />
           {DEMO_MODE
             ? "Demo workspace · sample records only"
-            : "Named accounts · role-scoped access · activity logged"}
+            : "Named accounts · role-scoped access"}
         </div>
       </div>
 
@@ -95,13 +87,13 @@ export default function Login() {
           <div className="mb-8 flex items-center gap-3 lg:hidden">
             <WwwLogo />
             <div>
-              <p className="text-base font-bold text-slate-900">Wellness with Writingale</p>
+              <p className="text-base font-semibold text-slate-900">Wellness with Writingale</p>
               <p className="text-xs text-brand-600">EMR Platform</p>
             </div>
           </div>
 
-          <h2 className="text-2xl font-bold text-slate-900">Welcome back</h2>
-          <p className="mt-1 text-sm text-slate-500">Sign in to your clinical workspace.</p>
+          <h2 className="text-2xl font-semibold text-slate-900">Welcome back</h2>
+          <p className="mt-1 text-sm text-muted">Sign in to your clinical workspace.</p>
 
           {notice && !error && (
             <p
@@ -122,7 +114,7 @@ export default function Login() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@clinic.org"
                 data-testid="login-email"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100"
+                className="w-full rounded-xl border border-field bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-500"
               />
             </div>
             <div>
@@ -133,7 +125,7 @@ export default function Login() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••"
                 data-testid="login-password"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100"
+                className="w-full rounded-xl border border-field bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500"
               />
             </div>
 
@@ -147,7 +139,7 @@ export default function Login() {
               type="submit"
               disabled={busy}
               data-testid="login-submit"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition-colors hover:bg-brand-700 disabled:opacity-70"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
             >
               Sign in
             </button>
@@ -155,7 +147,7 @@ export default function Login() {
 
           {DEMO_MODE && (
             <>
-              <div className="my-6 flex items-center gap-3 text-xs text-slate-400">
+              <div className="my-6 flex items-center gap-3 text-xs text-muted">
                 <span className="h-px flex-1 bg-slate-200" />
                 or explore with sample data
                 <span className="h-px flex-1 bg-slate-200" />
@@ -172,18 +164,18 @@ export default function Login() {
             </>
           )}
 
-          <p className="mt-5 text-center text-sm text-slate-500">
+          <p className="mt-5 text-center text-sm text-muted">
             Need an account?{" "}
             <Link to="/signup" data-testid="login-to-signup" className="font-semibold text-brand-600 hover:text-brand-700">
               Create one
             </Link>
           </p>
 
-          <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
+          <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-muted">
             <Lock className="h-3 w-3" />
             {DEMO_MODE
               ? "Demo workspace · sample records live in this browser only · no server, no real patients"
-              : "New accounts activate automatically · Sessions open until sign-out · Activity logged"}
+              : "New accounts activate automatically · Sessions stay open until sign-out"}
           </p>
         </div>
       </div>

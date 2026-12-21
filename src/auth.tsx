@@ -309,7 +309,7 @@ function RestoringSession({ label = "Restoring your session…" }: { label?: str
       data-testid="auth-restoring"
     >
       <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-200 border-t-brand-600" />
-      <p className="text-sm text-slate-500">{label}</p>
+      <p className="text-sm text-muted">{label}</p>
     </div>
   );
 }
@@ -346,8 +346,8 @@ export function RequireAuth() {
           <Lock className="h-7 w-7" />
         </div>
         <div>
-          <h1 className="text-lg font-bold text-slate-900">Not available for your role</h1>
-          <p className="mt-1 text-sm text-slate-500">
+          <h1 className="text-lg font-semibold text-slate-900">Not available for your role</h1>
+          <p className="mt-1 text-sm text-muted">
             Your roles ({userRoles(currentUser).join(", ") || currentUser.role}) do not have access to this page.
           </p>
         </div>

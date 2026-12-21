@@ -6,7 +6,7 @@ import { cn } from "../../utils/cn";
 // ============================================================================
 // Modal — the single, accessible popup shell for the app.
 // Establishes ONE modal pattern (was duplicated in ShareActions.tsx) so every
-// popup matches the same metrics: backdrop-blur-sm overlay, rounded-2xl dialog,
+// popup matches the same metrics: dimmed overlay, rounded-2xl dialog,
 // shadow-xl, brand-600 actions. Handles Escape, click-outside, scroll-lock,
 // focus-on-open + restore, and a lightweight Tab focus-trap (a11y).
 // ============================================================================
@@ -111,7 +111,7 @@ export function Modal({
       className={cn(
         "fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 transition-opacity",
         closing
-          ? "duration-[180ms] ease-in opacity-0 [backdrop-filter:blur(0px)] [-webkit-backdrop-filter:blur(0px)]"
+          ? "duration-[180ms] ease-in opacity-0"
           : "modal-backdrop-enter opacity-100"
       )}
       onClick={requestClose}
@@ -134,13 +134,13 @@ export function Modal({
       >
         <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-6 py-5">
           <div className="min-w-0">
-            <h3 className="text-lg font-bold leading-snug text-slate-900">{title}</h3>
+            <h3 className="text-lg font-semibold leading-snug text-slate-900">{title}</h3>
             {description && <p className="mt-1 text-sm text-slate-600">{description}</p>}
           </div>
           <button
             onClick={requestClose}
             aria-label="Close"
-            className="tappable rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            className="tappable rounded-lg text-muted transition-colors hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-5 w-5" />
           </button>

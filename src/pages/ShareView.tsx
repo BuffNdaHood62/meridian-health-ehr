@@ -19,8 +19,8 @@ export default function ShareView() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-slate-50 p-6 text-center">
         <XCircle className="h-10 w-10 text-rose-500" />
-        <h1 className="text-lg font-bold text-slate-900">Link unavailable</h1>
-        <p className="max-w-sm text-sm text-slate-500">
+        <h1 className="text-lg font-semibold text-slate-900">Link unavailable</h1>
+        <p className="max-w-sm text-sm text-muted">
           This share link is invalid, expired (72 h), or has already been used. Ask the sender for a new one.
         </p>
         <Link to="/" className="text-sm font-medium text-brand-600 hover:text-brand-700 no-print">
@@ -34,7 +34,7 @@ export default function ShareView() {
     <div className="mx-auto max-w-2xl bg-slate-50 p-6" data-testid="share-view">
       <div className="mb-4 flex items-center gap-2 text-emerald-700 no-print">
         <CheckCircle2 className="h-5 w-5" />
-        <p className="text-sm font-semibold">Link verified — one-time access granted.</p>
+        <p className="text-sm font-semibold">Link verified. One-time access granted.</p>
       </div>
 
       <Card className="mb-4 overflow-hidden">
@@ -45,12 +45,12 @@ export default function ShareView() {
           action={<StatusBadge status={patient.status} />}
         />
         <div className="grid gap-x-6 gap-y-3 p-5 sm:grid-cols-2 text-sm">
-          <p><span className="text-slate-500">Age:</span> {ageFromDob(patient.dateOfBirth)}y · {patient.gender}</p>
-          <p><span className="text-slate-500">Blood type:</span> {patient.bloodType}</p>
-          <p><span className="text-slate-500">Facility dept:</span> {patient.department}</p>
-          <p><span className="text-slate-500">Admitted:</span> {patient.admitDate ? formatDate(patient.admitDate) : "—"}</p>
+          <p><span className="text-muted">Age:</span> {ageFromDob(patient.dateOfBirth)}y · {patient.gender}</p>
+          <p><span className="text-muted">Blood type:</span> {patient.bloodType}</p>
+          <p><span className="text-muted">Facility dept:</span> {patient.department}</p>
+          <p><span className="text-muted">Admitted:</span> {patient.admitDate ? formatDate(patient.admitDate) : "—"}</p>
           <div className="sm:col-span-2">
-            <span className="text-slate-500">Acuity:</span> <AcuityBadge acuity={patient.acuity} />
+            <span className="text-muted">Acuity:</span> <AcuityBadge acuity={patient.acuity} />
           </div>
         </div>
       </Card>
@@ -60,10 +60,10 @@ export default function ShareView() {
         <ul className="divide-y divide-slate-50">
           {patient.allergies.map((a) => (
             <li key={a.id} className="px-5 py-2.5 text-sm">
-              <strong>{a.substance}</strong> — {a.reaction} ({a.severity})
+              <strong>{a.substance}</strong>: {a.reaction} ({a.severity})
             </li>
           ))}
-          {patient.allergies.length === 0 && <li className="px-5 py-2.5 text-sm text-slate-400">None documented</li>}
+          {patient.allergies.length === 0 && <li className="px-5 py-2.5 text-sm text-muted">None documented</li>}
         </ul>
       </Card>
 
@@ -72,13 +72,13 @@ export default function ShareView() {
         <ul className="divide-y divide-slate-50">
           {patient.history.slice(0, 5).map((h) => (
             <li key={h.id} className="px-5 py-2.5 text-sm">
-              <strong>{h.title}</strong> · {formatDate(h.date)} — {h.description}
+              <strong>{h.title}</strong> ({formatDate(h.date)}): {h.description}
             </li>
           ))}
         </ul>
       </Card>
 
-      <p className="mt-6 text-center text-xs text-slate-400">
+      <p className="mt-6 text-center text-xs text-muted">
         This link has been consumed and cannot be reopened. · Wellness with Writingale EMR
       </p>
     </div>

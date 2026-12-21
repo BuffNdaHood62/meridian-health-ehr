@@ -4,7 +4,7 @@ import { cn } from "../utils/cn";
 import { Camera, FileCheck2, MessageSquare, Phone, ShieldCheck } from "lucide-react";
 
 const inputCls =
-  "w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100";
+  "w-full rounded-xl border border-field bg-slate-50 px-3 py-2.5 text-sm outline-none focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-500";
 
 function ConsentCheck({
   checked,
@@ -104,7 +104,7 @@ export function ConsentSection({
       </div>
 
       <div className="mt-4">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-rose-700">Required to take part</p>
+        <p className="mb-2 text-xs font-semibold text-rose-700">Required to take part</p>
         <div className="grid gap-2">
           <ConsentCheck
             checked={value.clinicalCare}
@@ -145,7 +145,7 @@ export function ConsentSection({
       </div>
 
       <div className="mt-4">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Optional, does not affect care</p>
+        <p className="mb-2 text-xs font-semibold text-muted">Optional, does not affect care</p>
         <div className="grid gap-2">
           <ConsentCheck
             checked={value.followUpContact}

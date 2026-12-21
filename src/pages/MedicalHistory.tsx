@@ -46,7 +46,7 @@ function reviewVitalsSummary(vitals: Record<string, number | null>): string {
   const parts = Object.entries(vitals)
     .filter(([, v]) => v != null)
     .map(([k, v]) => `${k}: ${v}`);
-  return parts.length ? `Vitals — ${parts.join(" · ")}` : "";
+  return parts.length ? `Vitals: ${parts.join(", ")}` : "";
 }
 
 function MedicalHistoryInner() {
@@ -63,7 +63,7 @@ function MedicalHistoryInner() {
       avatarColor: "#13726c",
       eventId: r.id,
       date: r.savedAt,
-      title: `Medical Review — ${r.diagnosis}`,
+      title: `Medical Review: ${r.diagnosis}`,
       type: "Medical Review",
       description: [r.historyOfEvents, reviewVitalsSummary(r.vitals)].filter(Boolean).join(" · "),
       provider: "WWW intake review",
@@ -121,17 +121,17 @@ function MedicalHistoryInner() {
       <Card className="mb-5 p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search events, diagnoses, procedures…"
               data-testid="history-search"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100"
+              className="w-full rounded-xl border border-field bg-slate-50 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
-            <Filter className="h-4 w-4 shrink-0 text-slate-500" />
+            <Filter className="h-4 w-4 shrink-0 text-muted" />
             {allTypes.map((t) => (
               <button
                 key={t}
@@ -175,16 +175,16 @@ function MedicalHistoryInner() {
                             ) : (
                               <p className="text-sm font-semibold text-slate-900">{e.title}</p>
                             )}
-                              <p className="text-xs text-slate-500">{e.patientName}</p>
+                              <p className="text-xs text-muted">{e.patientName}</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
                             <Badge tone={typeTone[e.type]}>{e.type}</Badge>
-                            <span className="text-xs text-slate-500">{formatDate(e.date)}</span>
+                            <span className="text-xs text-muted">{formatDate(e.date)}</span>
                           </div>
                         </div>
                         <p className="mt-2 text-sm text-slate-600">{e.description}</p>
-                        <p className="mt-2 text-xs text-slate-500">Provider: {e.provider}</p>
+                        <p className="mt-2 text-xs text-muted">Provider: {e.provider}</p>
                         <ConsentSummaryView consent={e.consent} />
                       </div>
                     </li>

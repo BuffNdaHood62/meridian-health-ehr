@@ -85,7 +85,7 @@ export default function DemoPicker() {
         <Link
           to="/login"
           data-testid="demo-back"
-          className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 transition-colors hover:text-slate-800"
+          className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-slate-800"
         >
           <ArrowLeft className="h-4 w-4" /> Back to sign in
         </Link>
@@ -95,9 +95,9 @@ export default function DemoPicker() {
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
               <Fingerprint className="h-5 w-5" />
             </span>
-            <h2 className="text-xl font-bold text-slate-900">Choose a demo role</h2>
+            <h2 className="text-xl font-semibold text-slate-900">Choose a demo role</h2>
           </div>
-          <p className="mb-5 text-sm text-slate-500">
+          <p className="mb-5 text-sm text-muted">
             Each role sees a different workspace. Pick one to explore with sample patient data.
           </p>
 
@@ -117,7 +117,7 @@ export default function DemoPicker() {
                   key={u.id}
                   data-testid={`demo-user-${u.id}`}
                   className={cn(
-                    "animate-fade-in flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors duration-200",
+                    "animate-fade-in flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600 has-[:focus-visible]:ring-offset-2",
                     isSelected
                       ? "border-brand-300 bg-brand-50 ring-2 ring-brand-100"
                       : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
@@ -138,8 +138,8 @@ export default function DemoPicker() {
                       <span className="text-sm font-semibold text-slate-900">{u.name}</span>
                       <Badge tone={meta.tone}>{u.role}</Badge>
                     </span>
-                    <span className="mt-0.5 block text-xs text-slate-500">{meta.blurb}</span>
-                    <span className="mt-1.5 block text-[11px] uppercase tracking-wide text-slate-400">
+                    <span className="mt-0.5 block text-xs text-muted">{meta.blurb}</span>
+                    <span className="mt-1.5 block text-xs text-muted">
                       Access · {accessList(u.role)}
                     </span>
                   </span>
@@ -162,13 +162,13 @@ export default function DemoPicker() {
             onClick={() => void enterWorkspace()}
             disabled={!selected || busy}
             data-testid="demo-submit"
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition-colors hover:bg-brand-700 disabled:opacity-70"
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
           >
             <Fingerprint className="h-4 w-4" /> Enter workspace
           </button>
         </div>
 
-        <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
+        <p className="mt-5 flex items-center justify-center gap-1.5 text-center text-xs text-muted">
           <Lock className="h-3 w-3" /> <ShieldCheck className="h-3 w-3" /> Sample data only ·
           No real patient information
         </p>

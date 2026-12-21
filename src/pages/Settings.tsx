@@ -33,12 +33,12 @@ function SettingRow({ icon: Icon, title, desc, children }: { icon: React.Element
   return (
     <div className="flex items-center justify-between gap-4 py-3.5">
       <div className="flex items-start gap-3">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-400">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-muted">
           <Icon className="h-4 w-4" />
         </span>
         <div>
           <p className="text-sm font-medium text-slate-900">{title}</p>
-          <p className="text-xs text-slate-500">{desc}</p>
+          <p className="text-xs text-muted">{desc}</p>
         </div>
       </div>
       {children}
@@ -73,7 +73,7 @@ export default function Settings() {
     setChartTab(next);
     setChartTabNote(
       saveDefaultChartTab(next)
-        ? `Saved on this device — client charts now open on ${next}.`
+        ? `Saved on this device. Client charts now open on ${next}.`
         : "This browser refused to store the preference, so it is gone when the page reloads."
     );
   };
@@ -166,7 +166,7 @@ export default function Settings() {
     <div data-testid="settings-page">
       <PageHeader
         title="Settings"
-        subtitle="Manage your profile, security, and clinical preferences. Every control here saves itself — there is nothing left unsaved on this page."
+        subtitle="Manage your profile, security, and clinical preferences. Every control here saves itself; there is nothing left unsaved on this page."
       />
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -178,9 +178,9 @@ export default function Settings() {
               <div className="mb-5 flex items-center gap-4">
                 <Avatar initials={initials} color="#13726c" size="xl" />
                 <div>
-                  <p className="text-base font-bold text-slate-900">{name}</p>
-                  <p className="text-sm text-slate-500" data-testid="settings-roles">{roles.join(" · ") || role}</p>
-                  <p className="mt-1 text-xs text-slate-400">Photo upload is not in this build.</p>
+                  <p className="text-base font-semibold text-slate-900">{name}</p>
+                  <p className="text-sm text-muted" data-testid="settings-roles">{roles.join(" · ") || role}</p>
+                  <p className="mt-1 text-xs text-muted">Photo upload is not in this build.</p>
                 </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -216,7 +216,7 @@ export default function Settings() {
                     type="button"
                     onClick={() => { setMfaOpen((v) => !v); setMfaError(""); }}
                     data-testid="settings-mfa-toggle"
-                    className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                    className="min-h-[44px] whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                   >
                     {mfaOpen ? "Close" : "Set up"}
                   </button>
@@ -241,14 +241,14 @@ export default function Settings() {
                         />
                       ) : (
                         <p className="text-sm text-slate-600">
-                          No QR image was returned — enter this key manually in your app.
+                          No QR image was returned. Enter this key manually in your app.
                         </p>
                       )}
                       {enrollment.secret && (
                         <Field label="Setup key" value={enrollment.secret} testId="settings-mfa-secret" />
                       )}
                       {pendingFactors.length > 0 && (
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-muted">
                           A factor was started but not confirmed. Confirming this code replaces it;
                           an unconfirmed factor grants no access.
                         </p>
@@ -256,7 +256,7 @@ export default function Settings() {
                       {mfaError && <ErrorNote message={mfaError} testId="settings-mfa-error" />}
                       <div className="flex flex-wrap items-end gap-3">
                         <div className="min-w-[10rem] flex-1">
-                          <label className="mb-1 block text-xs font-medium text-slate-500">6-digit code</label>
+                          <label className="mb-1 block text-xs font-medium text-muted">6-digit code</label>
                           <input
                             value={setupCode}
                             onChange={(e) => setSetupCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -264,21 +264,21 @@ export default function Settings() {
                             autoComplete="one-time-code"
                             placeholder="123456"
                             data-testid="settings-mfa-code"
-                            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm tracking-widest text-slate-800 outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100"
+                            className="w-full rounded-xl border border-field bg-white px-3 py-2 text-sm tracking-widest text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500"
                           />
                         </div>
                         <button
                           type="submit"
                           disabled={mfaBusy || setupCode.length !== 6}
                           data-testid="settings-mfa-confirm"
-                          className="min-h-[44px] rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                          className="min-h-[44px] rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
                         >
                           {mfaBusy ? "Checking…" : "Confirm"}
                         </button>
                         <button
                           type="button"
                           onClick={() => { setEnrollment(null); setSetupCode(""); setMfaError(""); }}
-                          className="min-h-[44px] rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 hover:text-slate-700"
+                          className="min-h-[44px] rounded-xl px-3 py-2 text-sm font-semibold text-muted hover:text-slate-700"
                         >
                           Cancel
                         </button>
@@ -294,18 +294,18 @@ export default function Settings() {
                       {!setupDone && mfaError && <ErrorNote message={mfaError} testId="settings-mfa-error" />}
                       <p className="text-sm text-slate-600">
                         GoTrue does not issue recovery codes for TOTP. If you lose your authenticator,
-                        an administrator has to reset your password — treat the enrolment as permanent
+                        an administrator has to reset your password. Treat the enrolment as permanent
                         on this device.
                       </p>
                       {mfa && !mfa.available && mfa.error ? (
-                        <p className="text-sm text-slate-500" data-testid="settings-mfa-error">{mfa.error}</p>
+                        <p className="text-sm text-muted" data-testid="settings-mfa-error">{mfa.error}</p>
                       ) : (
                         <button
                           type="button"
                           onClick={startEnrolment}
                           disabled={mfaBusy}
                           data-testid="settings-mfa-start"
-                          className="flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                          className="flex min-h-[44px] items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
                         >
                           <QrCode className="h-4 w-4" /> {mfaBusy ? "Starting…" : "Start enrolment"}
                         </button>
@@ -335,16 +335,16 @@ export default function Settings() {
                   <Field label="Current password" type="password" value={pw.current} onChange={(v) => setPw((p) => ({ ...p, current: v }))} testId="settings-password-current" />
                   <Field label="New password" type="password" value={pw.next} onChange={(v) => setPw((p) => ({ ...p, next: v }))} testId="settings-password-next" />
                   <Field label="Confirm new password" type="password" value={pw.confirm} onChange={(v) => setPw((p) => ({ ...p, confirm: v }))} testId="settings-password-confirm" />
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted">
                     {mode === "demo"
-                      ? "Demo mode stores accounts in this browser only, so this changes the local record — it is not a server credential."
+                      ? "Demo mode stores accounts in this browser only, so this changes the local record. It is not a server credential."
                       : "Changing your password signs the session back in with the password alone."}
                   </p>
                   <button
                     type="submit"
                     disabled={pwBusy}
                     data-testid="settings-password-submit"
-                    className="min-h-[44px] rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+                    className="min-h-[44px] rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
                   >
                     {pwBusy ? "Saving…" : "Save password"}
                   </button>
@@ -384,7 +384,7 @@ export default function Settings() {
                   onChange={(e) => pickChartTab(e.target.value)}
                   aria-label="Default chart tab"
                   data-testid="settings-chart-tab"
-                  className="min-h-[44px] rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-brand-300"
+                  className="min-h-[44px] rounded-xl border border-field bg-white px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-brand-600"
                 >
                   {CHART_TAB_NAMES.map((t) => (
                     <option key={t} value={t}>{t}</option>
@@ -392,8 +392,8 @@ export default function Settings() {
                 </select>
               </SettingRow>
             </div>
-            <p className="px-5 pb-5 text-xs text-slate-500" data-testid="settings-chart-tab-note">
-              {chartTabNote || "Preferences are saved on this device only — they do not follow your account to another browser."}
+            <p className="px-5 pb-5 text-xs text-muted" data-testid="settings-chart-tab-note">
+              {chartTabNote || "Preferences are saved on this device only. They do not follow your account to another browser."}
             </p>
           </Card>
         </div>
@@ -440,7 +440,7 @@ export default function Settings() {
                 { label: "Oldest entry", value: auditStats.oldest || "None yet" },
               ].map((r) => (
                 <div key={r.label} className="flex items-center justify-between text-xs">
-                  <span className="text-slate-500">{r.label}</span>
+                  <span className="text-muted">{r.label}</span>
                   <span className="font-medium text-slate-700">{r.value}</span>
                 </div>
               ))}
@@ -452,7 +452,7 @@ export default function Settings() {
               logout();
               navigate("/login");
             }}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 py-2.5 text-sm font-semibold text-rose-600 hover:bg-rose-100"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 py-2.5 text-sm font-semibold text-rose-700 hover:bg-rose-100"
           >
             <LogOut className="h-4 w-4" /> Sign out
           </button>
@@ -498,10 +498,10 @@ function FolderUnlockSettingsRow() {
       <SettingRow
         icon={FolderLock}
         title="Folder unlock window"
-        desc="Default unlock duration for new password-protected folders (5–120 minutes). Existing folders keep their own timeout."
+        desc="Default access duration for new password-protected folders (5 to 120 minutes). Existing folders keep their own timeout."
       >
         {minutes === null ? (
-          <span className="text-xs text-slate-400">Loading…</span>
+          <span className="text-xs text-muted">Loading…</span>
         ) : (
           <select
             value={minutes}
@@ -509,7 +509,7 @@ function FolderUnlockSettingsRow() {
             onChange={(event) => void save(Number(event.target.value))}
             aria-label="Default folder unlock window"
             data-testid="settings-folder-unlock-select"
-            className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-300 disabled:opacity-50"
+            className="min-h-[44px] rounded-xl border border-field bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-600 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
           >
             {options.map((value) => (
               <option key={value} value={value}>{value} minutes</option>
@@ -582,9 +582,9 @@ function TeamAdminPanel() {
           </p>
         )}
         {loading ? (
-          <p className="text-sm text-slate-500">Loading team…</p>
+          <p className="text-sm text-muted">Loading team…</p>
         ) : !snapshot || snapshot.members.length === 0 ? (
-          <p className="text-sm text-slate-500">No workspace members found.</p>
+          <p className="text-sm text-muted">No workspace members found.</p>
         ) : (
           <>
             <div className="space-y-3">
@@ -601,7 +601,7 @@ function TeamAdminPanel() {
                             {member.isSelf && <span className="ml-2 text-xs font-medium text-brand-600">(you)</span>}
                             {member.isOwner && <Badge tone="brand" className="ml-2">Owner</Badge>}
                           </p>
-                          <p className="truncate text-xs text-slate-500">{member.email} · legacy role: {member.legacyRole}</p>
+                          <p className="truncate text-xs text-muted">{member.email} · legacy role: {member.legacyRole}</p>
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
@@ -613,7 +613,7 @@ function TeamAdminPanel() {
 
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       {member.assignments.length === 0 ? (
-                        <span className="text-xs text-slate-500">No role assignments</span>
+                        <span className="text-xs text-muted">No role assignments</span>
                       ) : member.assignments.map((a) => (
                         <span key={a.assignmentId} className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 py-1 pl-3 pr-1.5 text-xs font-medium text-brand-800 ring-1 ring-brand-100">
                           {a.label}
@@ -623,7 +623,7 @@ function TeamAdminPanel() {
                             aria-label={`Revoke ${a.label} from ${member.fullName}`}
                             data-testid={`team-revoke-${a.assignmentId}`}
                             onClick={() => void run(`revoke-${a.assignmentId}`, () => revokeRoleAssignment(a.assignmentId), `${a.label} revoked from ${member.fullName}.`)}
-                            className="rounded-full px-1.5 py-0.5 text-[11px] font-semibold text-rose-600 transition-colors hover:bg-rose-100 disabled:opacity-50"
+                            className="rounded-full px-1.5 py-0.5 text-[11px] font-semibold text-rose-600 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
                           >
                             Revoke
                           </button>
@@ -637,7 +637,7 @@ function TeamAdminPanel() {
                         data-testid={`team-slot-select-${member.userId}`}
                         value={slotSelections[member.userId] ?? ""}
                         onChange={(e) => setSlotSelections((cur) => ({ ...cur, [member.userId]: e.target.value }))}
-                        className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-300"
+                        className="min-h-[44px] rounded-xl border border-field bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-600"
                       >
                         <option value="">Assign a free slot…</option>
                         {snapshot.freeSlots.map((s) => (
@@ -656,7 +656,7 @@ function TeamAdminPanel() {
                             setSlotSelections((cur) => ({ ...cur, [member.userId]: "" }));
                           }, "Role slot assigned.");
                         }}
-                        className="min-h-[44px] rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-50"
+                        className="min-h-[44px] rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
                       >
                         Assign
                       </button>
@@ -670,7 +670,7 @@ function TeamAdminPanel() {
                           void run(`approve-${member.userId}`, () => approveProfileAsRole(member.userId, role), `${member.fullName} approved as ${role}.`);
                           e.target.value = "";
                         }}
-                        className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-300"
+                        className="min-h-[44px] rounded-xl border border-field bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-600"
                       >
                         <option value="">Approve as…</option>
                         {TEAM_ASSIGNABLE_ROLES.map((r) => (
@@ -686,7 +686,7 @@ function TeamAdminPanel() {
                           () => suspendTeamMember(member.userId, !suspended),
                           suspended ? `${member.fullName} reactivated.` : `${member.fullName} suspended.`,
                         )}
-                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-50"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
                       >
                         {suspended ? <RefreshCw className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
                         {suspended ? "Reactivate" : "Suspend"}
@@ -703,7 +703,7 @@ function TeamAdminPanel() {
                 data-testid="team-new-slot-role"
                 value={newSlotRole}
                 onChange={(e) => setNewSlotRole(e.target.value as Role)}
-                className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-300"
+                className="min-h-[44px] rounded-xl border border-field bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-600"
               >
                 {TEAM_ASSIGNABLE_ROLES.map((r) => (
                   <option key={r} value={r}>{r[0].toUpperCase() + r.slice(1)}</option>
@@ -714,11 +714,11 @@ function TeamAdminPanel() {
                 disabled={busyKey !== ""}
                 data-testid="team-create-slot"
                 onClick={() => void run("create-slot", async () => { await createRoleSlot(newSlotRole); }, `New ${newSlotRole} slot created.`)}
-                className="min-h-[44px] rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100 disabled:opacity-50"
+                className="min-h-[44px] rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-100 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
               >
                 Create role slot
               </button>
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-muted">
                 {snapshot.freeSlots.length} free slot{snapshot.freeSlots.length === 1 ? "" : "s"} available
                 {TEAM_ASSIGNABLE_ROLES.map((r) => freeSlotsFor(r).length ? ` · ${r}: ${freeSlotsFor(r).length}` : "")}
               </span>
@@ -743,14 +743,14 @@ function Field({
   const editable = Boolean(onChange);
   return (
     <div>
-      <label className="mb-1 block text-xs font-medium text-slate-500">{label}</label>
+      <label className="mb-1 block text-xs font-medium text-muted">{label}</label>
       {type === "password" && editable ? (
         <PasswordInput
           value={value}
           data-testid={testId}
           onChange={(e) => onChange?.(e.target.value)}
           className={cn(
-            "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100"
+            "w-full rounded-xl border border-field bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-500"
           )}
         />
       ) : (
@@ -762,7 +762,7 @@ function Field({
           data-testid={testId}
           {...(onChange ? { onChange: (e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value) } : {})}
           className={cn(
-            "w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100",
+            "w-full rounded-xl border border-field px-3 py-2 text-sm text-slate-800 outline-none focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-500",
             editable ? "bg-white" : "bg-slate-50"
           )}
         />

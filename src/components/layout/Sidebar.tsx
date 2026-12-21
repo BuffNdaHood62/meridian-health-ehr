@@ -39,7 +39,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       {/* Overlay backdrop */}
       <div
         className={cn(
-          "fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-sm transition-opacity duration-300 ease-in-out",
+          "fixed inset-0 z-30 bg-slate-900/40 transition-opacity duration-300 ease-in-out",
           open ? "opacity-100" : "pointer-events-none opacity-0"
         )}
         onClick={onClose}
@@ -49,10 +49,11 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-slate-200 bg-white shadow-2xl transition-transform duration-300 ease-in-out",
-          open ? "translate-x-0" : "-translate-x-full"
+          "fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-slate-200 bg-white shadow-2xl transition-[transform,visibility] duration-300 ease-in-out",
+          open ? "visible translate-x-0" : "invisible -translate-x-full"
         )}
         aria-hidden={!open}
+        inert={!open}
         data-testid="sidebar"
       >
         {/* Brand */}
@@ -60,13 +61,13 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           <div className="flex items-center gap-3">
             <WwwLogo />
             <div>
-              <p className="text-sm font-bold leading-tight text-slate-900">Wellness with Writingale</p>
+              <p className="text-sm font-semibold leading-tight text-slate-900">Wellness with Writingale</p>
               <p className="text-[11px] font-medium leading-tight text-brand-600">EMR Platform</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="tappable rounded-lg text-slate-500 hover:bg-slate-100"
+            className="tappable rounded-lg text-muted hover:bg-slate-100"
             aria-label="Close navigation"
           >
             <X className="h-5 w-5" />
@@ -75,7 +76,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
 
         {/* Navigation */}
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <p className="px-3 pb-2 text-xs font-semibold text-muted">
             WWW Clinical Workspace
           </p>
           {navItems.filter((item) => roles.length === 0 || canAccessRoles(roles, item.to)).map((item) => {
@@ -97,7 +98,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
                 <Icon
                   className={cn(
                     "h-[18px] w-[18px] shrink-0",
-                    active ? "text-brand-600" : "text-slate-500 group-hover:text-slate-600"
+                    active ? "text-brand-600" : "text-muted group-hover:text-slate-600"
                   )}
                 />
                 {item.label}
@@ -113,7 +114,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
             <div>
               <p className="text-[11px] font-semibold text-emerald-800">Restricted views</p>
-              <p className="text-[10px] leading-tight text-emerald-600">Doctor code per screen · no idle auto-lock — sign out on shared devices</p>
+              <p className="text-xs leading-snug text-emerald-800">Doctor code per screen. No idle auto-lock: sign out on shared devices.</p>
             </div>
           </div>
 
@@ -127,13 +128,13 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
             <Avatar initials={currentUser?.initials ?? "—"} color="#13726c" size="sm" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-slate-900">{currentUser?.name ?? "Not signed in"}</p>
-              <p className="truncate text-xs text-slate-500">{currentUser?.id ?? "—"}</p>
+              <p className="truncate text-xs text-muted">{currentUser?.id ?? "—"}</p>
             </div>
           </button>
 
           <button
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600"
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-rose-50 hover:text-rose-600"
             data-testid="logout-button"
           >
             <LogOut className="h-[18px] w-[18px]" />
@@ -149,7 +150,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
               logout();
               navigate("/login");
             }}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-50"
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-slate-50"
             data-testid="switch-account-button"
           >
             <UserPlus className="h-[18px] w-[18px]" />

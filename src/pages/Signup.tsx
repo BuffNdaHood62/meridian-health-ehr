@@ -51,7 +51,7 @@ export default function Signup() {
         <div className="mb-6 flex items-center gap-3">
           <WwwLogo />
           <div>
-            <p className="text-base font-bold text-slate-900">Create your account</p>
+            <p className="text-base font-semibold text-slate-900">Create your account</p>
             <p className="text-xs text-brand-600">Wellness with Writingale EMR</p>
           </div>
         </div>
@@ -64,7 +64,7 @@ export default function Signup() {
               onChange={(e) => setName(e.target.value)}
               placeholder="Dr. Jane Doe"
               data-testid="signup-name"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100"
+              className="w-full rounded-xl border border-field bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
@@ -76,7 +76,7 @@ export default function Signup() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@clinic.org"
               data-testid="signup-email"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100"
+              className="w-full rounded-xl border border-field bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500"
             />
           </div>
           <div>
@@ -85,7 +85,7 @@ export default function Signup() {
               value={role}
               onChange={(e) => setRole(e.target.value as Role)}
               data-testid="signup-role"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100"
+              className="w-full rounded-xl border border-field bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500"
             >
               {ROLES.map((r) => (
                 <option key={r} value={r}>
@@ -93,7 +93,7 @@ export default function Signup() {
                 </option>
               ))}
             </select>
-            <p className="mt-1 text-[11px] text-slate-400">
+            <p className="mt-1 text-xs text-muted">
               Grants access to {ROLE_ROUTES[role].filter((r) => r !== "/").map((r) => r.slice(1)).join(", ") || "dashboard"}.
               {role === "admin" ? " Testing signup: admin is granted immediately." : ""}
             </p>
@@ -106,9 +106,9 @@ export default function Signup() {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 10 characters"
               data-testid="signup-password"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100"
+              className="w-full rounded-xl border border-field bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500"
             />
-            <p className={`mt-1 flex items-center gap-1 text-[11px] ${pwOk ? "text-emerald-600" : "text-slate-400"}`}>
+            <p className={`mt-1 flex items-center gap-1 text-xs ${pwOk ? "text-emerald-700" : "text-muted"}`}>
               {pwOk && <Check className="h-3 w-3" />} At least 10 characters
             </p>
           </div>
@@ -120,7 +120,7 @@ export default function Signup() {
               onChange={(e) => setConfirm(e.target.value)}
               placeholder="Re-enter password"
               data-testid="signup-confirm"
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-300 focus:ring-2 focus:ring-brand-100"
+              className="w-full rounded-xl border border-field bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-500"
             />
           </div>
 
@@ -141,24 +141,24 @@ export default function Signup() {
             type="submit"
             disabled={busy}
             data-testid="signup-submit"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition-colors hover:bg-brand-700 disabled:opacity-70"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 py-2.5 text-sm font-semibold text-white shadow-sm shadow-brand-200 transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-disabled-bg disabled:text-disabled-ink"
           >
             <UserPlus className="h-4 w-4" /> Create account
           </button>
         </form>
 
-        <p className="mt-4 text-center text-sm text-slate-500">
+        <p className="mt-4 text-center text-sm text-muted">
           Already have an account?{" "}
           <Link to="/login" data-testid="signup-to-login" className="font-semibold text-brand-600 hover:text-brand-700">
             Sign in
           </Link>
         </p>
 
-        <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-slate-400">
+        <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-xs text-muted">
           <Lock className="h-3 w-3" /> <ShieldCheck className="h-3 w-3" />
           {DEMO_MODE
             ? "Demo workspace · this account is stored in your browser only"
-            : "Testing access · new accounts activate automatically · activity logged"}
+            : "Testing access · new accounts activate automatically"}
         </p>
       </div>
     </div>
