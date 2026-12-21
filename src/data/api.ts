@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { supabase, isSupabaseConfigured, requireBackend } from "../lib/supabase";
 import { DEMO_DATA_ALLOWED } from "../env";
-import { patients as mockPatients, messages as mockMessages, alerts as mockAlerts, appointments as mockAppointments } from "./mockData";
+import { patients as mockPatients, messages as mockMessages, appointments as mockAppointments } from "./mockData";
 import { USERS, type Role } from "../users";
 import type {
-  Patient, Message, Alert, Appointment,
+  Patient, Message, Appointment,
   MessageRecipient, MessageBroadcastScopeOption, MessageThreadSummary, MessageThreadDetail,
   SendMessageInput, SendMessageResult,
 } from "../types";
@@ -592,17 +592,6 @@ export async function sendThreadMessage(
       subject: row.subject ?? input.subject,
     },
   };
-}
-
-export async function loadAlerts(): Promise<Alert[]> {
-  if (demoFallback("loadAlerts")) return mockAlerts;
-  const { data, error } = await supabase.from("alerts").select("*"); // ponytail: alerts table assumed; seed separately
-  ensure(error, "Failed to load alerts");
-  return (data ?? []).map((a) => ({
-    id: a.id, patientId: a.patient_id, patientName: a.patient_name, initials: a.initials ?? "",
-    avatarColor: a.avatar_color ?? "#e11d48", type: a.type ?? "Alert", message: a.message ?? "",
-    time: a.time ?? "", severity: a.severity ?? "Info",
-  })) as Alert[];
 }
 
 export async function loadAppointments(): Promise<Appointment[]> {

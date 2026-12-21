@@ -193,18 +193,6 @@ export interface SendMessageResult {
   subject: string;
 }
 
-export interface Alert {
-  id: string;
-  patientName: string;
-  patientId: string;
-  avatarColor: string;
-  initials: string;
-  type: "Critical Lab" | "Fall Risk" | "Allergy" | "Medication" | "Vital" | "Code";
-  message: string;
-  time: string;
-  severity: "Critical" | "Warning" | "Info";
-}
-
 // ============================================================================
 // WWW registry (spec 2026-09-28)
 // ============================================================================

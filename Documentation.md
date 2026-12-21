@@ -4,6 +4,25 @@ Durable log of meaningful changes and why they were made. Newest first.
 
 ---
 
+## 2026-12-21 - Remove notifications feature entirely
+
+Removed the notification UI and all client-side supporting code rather than
+hiding it.
+
+- `src/components/layout/Topbar.tsx`: deleted the bell button, badge/error
+  dot, alerts dropdown, `alerts`/`bellOpen` state, and its effect cleanup.
+- `src/pages/Settings.tsx`: deleted the Notifications card (critical results,
+  secure messages, email digest, top-bar alerts rows) and its unused icons.
+- `src/data/api.ts`: removed `loadAlerts` and the `mockAlerts`/`Alert` imports.
+- `src/data/mockData.ts`: removed the `alerts` fixture and `Alert` import.
+- `src/types.ts`: removed the `Alert` interface.
+- Updated `src/pages/AGENTS.md` and `src/data/AGENTS.md` to match.
+- The Supabase `alerts` table from migration `0005_alerts_appointments.sql`
+  is left in place: migrations are applied history, and no screen reads it
+  now. No migration was added or run.
+
+---
+
 ## 2026-12-21 - Hallmark polish pass (tokens, contrast, states, typography)
 
 Applied the Hallmark audit's lightest depth (polish): no routes, layout,

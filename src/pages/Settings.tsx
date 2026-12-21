@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  User, Shield, Bell, Sliders, LogOut, Smartphone, KeyRound, Fingerprint,
-  Moon, Stethoscope, Mail, MessageSquare, Siren, QrCode, Users, Ban, RefreshCw, FolderLock,
+  User, Shield, Sliders, LogOut, Smartphone, KeyRound, Fingerprint,
+  Moon, Stethoscope, QrCode, Users, Ban, RefreshCw, FolderLock,
 } from "lucide-react";
 import { PageHeader } from "../components/ui/PageHeader";
 import { Card, CardHeader } from "../components/ui/Card";
@@ -398,28 +398,8 @@ export default function Settings() {
           </Card>
         </div>
 
-        {/* Notifications sidebar */}
+        {/* Activity and session */}
         <div className="space-y-6">
-          <Card>
-            <CardHeader title="Notifications" subtitle="No alert delivery exists in this build yet" icon={<Bell className="h-[18px] w-[18px]" />} />
-            <div className="divide-y divide-slate-50 px-5">
-              {/* Nothing sends an email, push or in-app alert here. A switch that
-                  silently does nothing tells a clinician alerts reached them. */}
-              <SettingRow icon={Siren} title="Critical results" desc="Push for critical labs & vitals">
-                <Badge tone="slate" dot>Not in this build</Badge>
-              </SettingRow>
-              <SettingRow icon={MessageSquare} title="Secure messages" desc="In-app + push for new messages">
-                <Badge tone="slate" dot>Not in this build</Badge>
-              </SettingRow>
-              <SettingRow icon={Mail} title="Email digest" desc="Daily summary at 7:00 AM">
-                <Badge tone="slate" dot>Not in this build</Badge>
-              </SettingRow>
-              <SettingRow icon={Shield} title="Critical alerts in the top bar" desc="The bell you see after signing in lists critical labs and vitals">
-                <Badge tone="green" dot>Working</Badge>
-              </SettingRow>
-            </div>
-          </Card>
-
           <Card className="overflow-hidden">
             <div className="bg-gradient-to-br from-brand-600 to-brand-800 p-5 text-white">
               <div className="flex items-center gap-2">

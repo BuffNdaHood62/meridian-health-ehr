@@ -2,7 +2,6 @@ import type {
   Patient,
   Appointment,
   Message,
-  Alert,
   VitalReading,
 } from "../types";
 
@@ -443,17 +442,6 @@ export const messages: Message[] = [
   { id: "msg4", from: "Pharmacy", fromRole: "Clinical Pharmacist", subject: "Drug interaction alert — A. Bennett", preview: "Metformin + contrast hold recommendation...", body: "Reminder: Aisha Bennett is on metformin. If any iodinated contrast imaging is planned, metformin should be held 48h prior and renal function rechecked. No contrast currently scheduled.", time: "2026-01-09T09:30", read: true, priority: "Normal", category: "Patient" },
   { id: "msg5", from: "IT — System", fromRole: "Administrator", subject: "Scheduled maintenance — EHR downtime", preview: "Brief read-only mode Sunday 02:00-04:00...", body: "A planned EHR maintenance window will place the system in read-only mode this Sunday from 02:00 to 04:00. Downtime forms will be available on the intranet.", time: "2026-01-08T08:00", read: true, priority: "Normal", category: "System" },
   { id: "msg6", from: "Dr. Alan Frye", fromRole: "Hospitalist", subject: "E. Whitfield — goals of care", preview: "Family meeting at 10:00, son requesting to discuss...", body: "Family meeting for Eleanor Whitfield set for 10:00. Her son Thomas wants to discuss escalation limits given the stroke and her DNI status. I'll join you.", time: "2026-01-09T16:45", read: false, priority: "High", category: "Patient" },
-];
-
-// ============================================================================
-// Clinical Alerts / Notifications
-// ============================================================================
-export const alerts: Alert[] = [
-  { id: "al1", patientName: "Robert Hawkins", patientId: "P-1001", avatarColor: "#13726c", initials: "RH", type: "Critical Lab", message: "WBC 18.4 K/uL and Lactate 3.2 mmol/L — critical values", time: "2026-01-10T07:42", severity: "Critical" },
-  { id: "al2", patientName: "Aisha Bennett", patientId: "P-1004", avatarColor: "#db2777", initials: "AB", type: "Critical Lab", message: "Glucose 312 mg/dL, A1c 9.4% — DKA protocol active", time: "2026-01-10T07:10", severity: "Critical" },
-  { id: "al3", patientName: "Eleanor Whitfield", patientId: "P-1006", avatarColor: "#0891b2", initials: "EW", type: "Fall Risk", message: "High fall risk — bed alarm & hourly rounding enabled", time: "2026-01-10T06:30", severity: "Warning" },
-  { id: "al4", patientName: "Maria Gonzalez", patientId: "P-1002", avatarColor: "#7c3aed", initials: "MG", type: "Medication", message: "Dual antiplatelet therapy — bleeding risk before cath", time: "2026-01-09T14:00", severity: "Warning" },
-  { id: "al5", patientName: "Robert Hawkins", patientId: "P-1001", avatarColor: "#13726c", initials: "RH", type: "Allergy", message: "Severe Penicillin allergy — Vancomycin substituted", time: "2026-01-08T15:20", severity: "Info" },
 ];
 
 // ============================================================================

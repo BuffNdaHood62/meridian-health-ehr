@@ -1,12 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Menu, Search, Command } from "lucide-react";
-import { loadPatients, loadAlerts, useAsync } from "../../data/api";
+import { Menu, Search, Command } from "lucide-react";
+import { loadPatients, useAsync } from "../../data/api";
 import { Avatar } from "../ui/Avatar";
 import { AcuityBadge } from "../ui/Badge";
-import { ErrorNote } from "../ui/ErrorNote";
-import { formatTime } from "../../utils/format";
-import { cn } from "../../utils/cn";
 
 export function Topbar({ onMenuClick, sidebarOpen }: { onMenuClick: () => void; sidebarOpen: boolean }) {
   const navigate = useNavigate();
@@ -14,21 +11,10 @@ export function Topbar({ onMenuClick, sidebarOpen }: { onMenuClick: () => void; 
   // that renders the same list shows its own ErrorNote. Upgrade path: inline
   // "Search unavailable" row in the results dropdown.
   const { data: patients } = useAsync(loadPatients, []);
-  const { data: alerts, error: alertsError } = useAsync(loadAlerts, []);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
-  const [bellOpen, setBellOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const bellRef = useRef<HTMLDivElement>(null);
-
-  const criticalAlerts = (alerts ?? []).filter((a) => a.severity === "Critical");
-  const topNotifications = [...(alerts ?? [])]
-    .sort((a, b) => {
-      const rank: Record<string, number> = { Critical: 0, Warning: 1, Info: 2 };
-      return (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3);
-    })
-    .slice(0, 5);
 
   const results = query.trim()
     ? (patients ?? [])
@@ -44,7 +30,6 @@ export function Topbar({ onMenuClick, sidebarOpen }: { onMenuClick: () => void; 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) setOpen(false);
-      if (bellRef.current && !bellRef.current.contains(e.target as Node)) setBellOpen(false);
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -123,78 +108,6 @@ export function Topbar({ onMenuClick, sidebarOpen }: { onMenuClick: () => void; 
             ))}
           </div>
         )}
-      </div>
-
-      <div className="ml-auto flex items-center gap-1.5">
-        {/* Notifications */}
-        <div ref={bellRef} className="relative">
-          <button
-            onClick={() => setBellOpen((v) => !v)}
-            className="relative rounded-lg p-2.5 text-muted transition-colors hover:bg-slate-100"
-            aria-label="Notifications"
-            aria-expanded={bellOpen}
-            data-testid="notifications-button"
-          >
-            <Bell className="h-5 w-5" />
-            {alertsError && (
-              <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white" data-testid="notifications-error-dot" />
-            )}
-            {criticalAlerts.length > 0 && (
-              <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[11px] font-semibold text-white">
-                {criticalAlerts.length}
-              </span>
-            )}
-          </button>
-          {bellOpen && (
-            <div className="absolute right-0 mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white">
-              <div className="border-b border-slate-100 px-4 py-3">
-                <p className="text-sm font-semibold text-slate-900">Notifications</p>
-                <p className="text-xs text-muted">
-                  {criticalAlerts.length} critical alert{criticalAlerts.length === 1 ? "" : "s"} require review
-                </p>
-              </div>
-              <div className="max-h-80 overflow-y-auto">
-                {alertsError && (
-                  <div className="px-4 pt-3">
-                    <ErrorNote message={alertsError} testId="topbar-alerts-error" />
-                  </div>
-                )}
-                {topNotifications.map((n) => (
-                  <button
-                    key={n.id}
-                    onClick={() => {
-                      navigate("/clients");
-                      setBellOpen(false);
-                    }}
-                    className="flex w-full items-start gap-3 border-b border-slate-50 px-4 py-3 text-left hover:bg-slate-50"
-                  >
-                    <span
-                      className={cn(
-                        "mt-1.5 h-2 w-2 shrink-0 rounded-full",
-                        n.severity === "Critical"
-                          ? "bg-rose-500"
-                          : n.severity === "Warning"
-                          ? "bg-amber-500"
-                          : "bg-sky-500"
-                      )}
-                    />
-                    <div>
-                      <p className="text-sm font-medium text-slate-900">
-                        {n.type}: {n.patientName}
-                      </p>
-                      <p className="text-xs text-muted">
-                        {n.message} · {formatTime(n.time)}
-                      </p>
-                    </div>
-                  </button>
-                ))}
-                {topNotifications.length === 0 && (
-                  <p className="px-4 py-8 text-center text-sm text-muted">You’re all caught up</p>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
       </div>
     </header>
   );
